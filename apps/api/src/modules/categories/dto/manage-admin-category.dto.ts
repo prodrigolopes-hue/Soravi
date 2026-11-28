@@ -1,4 +1,18 @@
-import { ArrayMaxSize, ArrayUnique, IsArray, IsString, IsUUID, Length } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsString, IsUUID, Length } from "class-validator";
+
+export class CreateAdminCategoryDto {
+  @IsString()
+  @Length(1, 120)
+  name!: string;
+}
+
+export class SetAdminCategoryActiveDto {
+  @IsBoolean()
+  isActive!: boolean;
+
+  @IsBoolean()
+  expectedActive!: boolean;
+}
 
 export class EditAdminCategoryDto {
   @IsString()

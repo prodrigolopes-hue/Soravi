@@ -5,7 +5,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
 import { AccessTokenGuard } from "../auth/guards/access-token.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 
-import { EditAdminCategoryDto, SplitAdminCategoryDto } from "./dto/manage-admin-category.dto";
+import { CreateAdminCategoryDto, EditAdminCategoryDto, SetAdminCategoryActiveDto, SplitAdminCategoryDto } from "./dto/manage-admin-category.dto";
 import { CategoriesService } from "./categories.service";
 import { CategoriesAdminListResponseDto } from "./dto/categories-admin-list-response.dto";
 import { CategoriesAdminQueryDto } from "./dto/categories-admin-query.dto";
@@ -31,6 +31,20 @@ export class CategoriesController {
     @Query() query: CategoriesAdminQueryDto,
   ): Promise<CategoriesAdminListResponseDto> {
     return this.categoriesService.findAllAdminCategories(query);
+  }
+
+  @Post("admin")
+  @Roles(Role.ADMIN)
+  @UseGuards(AccessTokenGuard, RolesGuard)
+  createAdminCategory(@Body() input: CreateAdminCategoryDto) {
+    return this.categoriesService.createAdminCategory(input.name);
+  }
+
+  @Patch("admin/:id/active")
+  @Roles(Role.ADMIN)
+  @UseGuards(AccessTokenGuard, RolesGuard)
+  setActive(@Param("id", ParseUUIDPipe) id: string, @Body() input: SetAdminCategoryActiveDto) {
+    return this.categoriesService.setActive(id, input.isActive, input.expectedActive);
   }
   @Get("admin/:id/split-preview")
   @Roles(Role.ADMIN)

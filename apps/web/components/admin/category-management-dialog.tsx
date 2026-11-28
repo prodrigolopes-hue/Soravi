@@ -7,6 +7,43 @@ export type CategoryManagementItem = { id: string; name: string; slug: string; i
 type Mode = "edit" | "split";
 type Preview = { serviceRequests: number; historicalRequests: number; professionals: Array<{ id: string; displayName: string; user: { email: string } }> };
 
+export function CreateCategoryForm({ accessToken, onSaved }: { accessToken: string; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !name.trim()) return;
+    setBusy(true); setError(null); setMessage(null);
+    try {
+      const response = await fetch(adminCategoriesUrl, { method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ name: name.trim() }) });
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body && typeof body === "object" && "message" in body && typeof body.message === "string" ? body.message : "Não foi possível criar a categoria.");
+      setMessage(`Categoria “${name.trim()}” criada. Ela já está disponível na lista de categorias.`);
+      setName("");
+      await onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível criar a categoria."); } finally { setBusy(false); }
+  }
+  return <form onSubmit={(event) => void submit(event)} className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4"><h3 className="font-bold text-slate-950">Criar categoria</h3><p className="mt-1 text-sm text-slate-700">A categoria ficará ativa e poderá ser selecionada. Para mostrá-la na página inicial, escolha essa opção na lista.</p><label className="mt-4 block text-sm font-semibold text-slate-900" htmlFor="new-category-name">Nome da categoria</label><div className="mt-2 flex flex-col gap-2 sm:flex-row"><input id="new-category-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3" /><button disabled={busy || !name.trim()} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:opacity-50" type="submit">{busy ? "Criando..." : "Criar categoria"}</button></div>{message ? <p role="status" className="mt-3 text-sm text-emerald-800">{message}</p> : null}{error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}</form>;
+}
+
+export function CategoryActiveToggle({ item, accessToken, onSaved }: { item: CategoryManagementItem; accessToken: string; onSaved: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function toggle() {
+    const prompt = item.isActive ? `Desativar “${item.name}”? Ela sairá das escolhas e da página inicial. Solicitações existentes dessa categoria deixarão de gerar novas oportunidades enquanto ela estiver inativa. Os vínculos e o histórico serão preservados.` : `Reativar “${item.name}”? Ela voltará a aparecer nas escolhas, mas não retornará automaticamente ao destaque da página inicial.`;
+    if (!window.confirm(prompt)) return;
+    setBusy(true); setError(null);
+    try {
+      const response = await fetch(`${adminCategoriesUrl}/${encodeURIComponent(item.id)}/active`, { method: "PATCH", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ isActive: !item.isActive, expectedActive: item.isActive }) });
+      if (!response.ok) { const body: unknown = await response.json().catch(() => null); throw new Error(body && typeof body === "object" && "message" in body && typeof body.message === "string" ? body.message : "Não foi possível alterar a categoria."); }
+      await onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível alterar a categoria."); } finally { setBusy(false); }
+  }
+  return <div><button type="button" disabled={busy} onClick={() => void toggle()} className="min-h-11 rounded-lg border border-slate-400 px-3 py-2 text-sm font-semibold text-slate-800 disabled:opacity-50">{busy ? "Salvando..." : item.isActive ? "Desativar categoria" : "Reativar categoria"}</button>{error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}</div>;
+}
+
 export function CategoryManagementButtons({ item, onOpen }: { item: CategoryManagementItem; onOpen: (value: { item: CategoryManagementItem; mode: Mode }) => void }) {
   return <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onOpen({ item, mode: "edit" })} className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-800">Editar nome</button><button type="button" disabled={!item.isActive} onClick={() => onOpen({ item, mode: "split" })} className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">Separar</button></div>;
 }

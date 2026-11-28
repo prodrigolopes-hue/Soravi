@@ -12,7 +12,7 @@ import {
   adminCategorySuggestionsUrl,
 } from "../../lib/api";
 import { useAuth } from "../auth/auth-provider";
-import { CategoryFeaturedToggle, CategoryManagementButtons, CategoryManagementDialog } from "./category-management-dialog";
+import { CategoryActiveToggle, CategoryFeaturedToggle, CategoryManagementButtons, CategoryManagementDialog, CreateCategoryForm } from "./category-management-dialog";
 import { AdminBackLink } from "./admin-back-link";
 
 const PAGE_SIZE = 20;
@@ -589,6 +589,8 @@ function AdminCategoriesSection() {
         <div className="text-sm text-slate-600">{getPaginationText(response?.pagination.page ?? page, totalPages)}</div>
       </div>
 
+      {accessToken ? <CreateCategoryForm accessToken={accessToken} onSaved={async () => { const target = Math.floor((response?.pagination.total ?? 0) / PAGE_SIZE) + 1; if (target === page) await fetchCategories(page); else setPage(target); }} /> : null}
+
       {isLoadingState ? <SectionLoading label="categorias" /> : null}
 
       {requestState === "error" || requestState === "unauthorized" || requestState === "forbidden" ? (
@@ -621,6 +623,7 @@ function AdminCategoriesSection() {
                   <p><span className="font-medium text-slate-900">Atualizada em:</span> {formatDate(item.updatedAt)}</p>
                   <CategoryManagementButtons item={item} onOpen={setManagement} />
                   {accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}
+                  {accessToken ? <CategoryActiveToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}
                 </div>
               </article>
             ))}
@@ -649,7 +652,7 @@ function AdminCategoriesSection() {
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{item.displayOrder}</td>
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{formatDate(item.createdAt)}</td>
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{formatDate(item.updatedAt)}</td>
-                    <td className="space-y-2 border-b border-slate-100 px-3 py-4"><CategoryManagementButtons item={item} onOpen={setManagement} />{accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}</td>
+                    <td className="space-y-2 border-b border-slate-100 px-3 py-4"><CategoryManagementButtons item={item} onOpen={setManagement} />{accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}{accessToken ? <CategoryActiveToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}</td>
                   </tr>
                 ))}
               </tbody>
