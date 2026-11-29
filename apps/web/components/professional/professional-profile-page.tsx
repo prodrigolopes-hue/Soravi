@@ -19,6 +19,7 @@ import {
 import { z } from "../../lib/zod";
 import { useAuth } from "../auth/auth-provider";
 import { ProfessionalAvatar } from "./professional-avatar";
+import { ProfessionalPhotoDialog } from "./professional-photo-dialog";
 
 const profileFormSchema = z.object({
   displayName: z.string().trim().min(2, "Informe um nome público com pelo menos 2 caracteres.").max(120, "Use no máximo 120 caracteres."),
@@ -71,6 +72,7 @@ export function ProfessionalProfilePage() {
   const [isReadyToResubmit, setIsReadyToResubmit] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoDialog, setPhotoDialog] = useState<"crop" | "view" | null>(null);
   const [isPhotoMutating, setIsPhotoMutating] = useState(false);
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -196,7 +198,7 @@ export function ProfessionalProfilePage() {
   }, []);
 
   useEffect(() => {
-    setPhotoFile(null); setPhotoMessage(null); setPhotoError(null);
+    setPhotoFile(null); setPhotoMessage(null); setPhotoError(null); setPhotoDialog(null);
     if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
     setPhotoPreviewUrl(null);
   }, [accessToken]);
@@ -333,7 +335,7 @@ export function ProfessionalProfilePage() {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     const preview = URL.createObjectURL(file);
     previewUrlRef.current = preview;
-    setPhotoPreviewUrl(preview); setPhotoFile(file);
+    setPhotoPreviewUrl(preview); setPhotoFile(file); setPhotoDialog("crop");
   }
 
   async function refreshPhotoState(expectedSession: string, clearSelection = false): Promise<boolean> {
@@ -470,61 +472,33 @@ export function ProfessionalProfilePage() {
         <Link href="/conta" className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
           Voltar para conta
         </Link>
-        <header className="mt-5">
-          <p className="font-semibold text-blue-700">Área do profissional</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Meu perfil profissional</h1>
-          <p className="mt-3 max-w-2xl leading-7 text-slate-600">Mantenha suas informações atualizadas para apresentar melhor seu trabalho na Soravi.</p>
-        </header>
-
-        {accessToken && user ? <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshSession} /> : null}
-
-        <section className="mt-7 rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-labelledby="registration-summary-title">
-          <h2 id="registration-summary-title" className="font-bold text-blue-950">Resumo do cadastro profissional</h2>
-          <ul className="mt-3 space-y-1 text-sm leading-6 text-blue-900"><li>E-mail: {user?.emailVerified ? "confirmado" : "pendente"}</li><li>Telefone: {user?.phoneVerified ? "confirmado" : "pendente"}</li><li>Envio para identidade: {user?.professionalRegistrationCompleted ? "concluído" : "pendente"}</li><li>Informações e categorias: {profile.categories.length > 0 ? "preenchidas" : "pendentes"}</li></ul>
-          <p className="mt-3 text-sm leading-6 text-blue-900">Envie seu documento e selfie para análise. Você poderá receber novas oportunidades após a confirmação da identidade e aprovação do perfil profissional.</p>
-        </section>
-
-        {accessToken && user ? (
-          <PersonalIdentityCollection
-            key={`${user.id}:${accessToken}`}
-            accessToken={accessToken}
-            userId={user.id}
-          />
-        ) : null}
-
-        {accessToken ? <ProfessionalIdentityDocumentUpload accessToken={accessToken} onEvidenceSubmitted={refreshUser} /> : null}
-
-        <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="professional-photo-title">
-          <h2 id="professional-photo-title" className="text-xl font-bold text-slate-950">Foto profissional</h2>
-          <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
-            {photoPreviewUrl ? <img src={photoPreviewUrl} alt="Prévia da nova foto" className="size-24 rounded-full border border-slate-200 object-cover" /> : <ProfessionalAvatar name={profile.displayName} photo={profile.photo} className="size-24" onRefresh={() => { if (!photoMutationRef.current && !isPhotoMutating && !photoConfirmationRequiredRef.current) void refreshPhotoState(sessionId); }} />}
-            <div className="flex-1"><p className="text-sm leading-6 text-slate-600">JPEG, PNG ou WebP de até 5 MiB. A imagem terá corte central quadrado.</p><label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"><Upload aria-hidden="true" className="size-4" />Selecionar foto<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isPhotoMutating} onChange={(event) => selectPhoto(event.target.files?.[0])} /></label>{photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void savePhoto()} className="mt-3 block min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isPhotoMutating ? "Salvando..." : "Salvar foto"}</button> : null}{profile.photo && !photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void removePhoto()} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-red-700 disabled:opacity-60"><Trash2 aria-hidden="true" className="size-4" />Remover foto</button> : null}</div>
+        <header className="mt-5 overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
+          <div className="h-24 bg-gradient-to-r from-blue-700 via-blue-600 to-sky-400 sm:h-32" aria-hidden="true" />
+          <div className="px-5 pb-6 sm:px-8">
+            <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
+              <div id="professional-photo-title" className="flex flex-wrap items-end gap-3"><div className="rounded-full bg-white p-1 shadow-md">{photoPreviewUrl ? <img src={photoPreviewUrl} alt="Prévia da nova foto" className="size-24 rounded-full object-cover sm:size-28" /> : <ProfessionalAvatar name={profile.displayName} photo={profile.photo} className="size-24 sm:size-28" onRefresh={() => { if (!photoMutationRef.current && !isPhotoMutating && !photoConfirmationRequiredRef.current) void refreshPhotoState(sessionId); }} />}</div><label className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 ${isPhotoMutating ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}><Upload aria-hidden="true" className="size-4" />{profile.photo ? "Alterar foto" : "Selecionar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isPhotoMutating} onChange={(event) => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }} /></label>{profile.photo && !photoFile ? <button type="button" onClick={() => setPhotoDialog("view")} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700">Ver foto</button> : null}</div>
+              <button type="button" onClick={() => { if (!isEditing) startEditing(); window.setTimeout(() => document.getElementById("professional-data-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }} className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800">Editar informações</button>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-600">JPEG, PNG ou WebP de até 5 MB. Você poderá ajustar o enquadramento.</p>
+            <div className="flex flex-wrap gap-3">{photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void savePhoto()} className="mt-3 min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isPhotoMutating ? "Salvando..." : "Salvar foto"}</button> : null}{profile.photo && !photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void removePhoto()} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-red-700 disabled:opacity-60"><Trash2 aria-hidden="true" className="size-4" />Remover foto</button> : null}</div>
+            {photoError ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{photoError}</p> : null}{photoConfirmationRequiredRef.current ? <button type="button" onClick={() => void confirmPhotoState()} className="mt-3 min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800">Consultar novamente</button> : null}{photoMessage ? <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{photoMessage}</p> : null}
+            <p className="mt-4 text-sm font-semibold text-blue-700">Meu perfil profissional</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{profile.displayName}</h1>
+            <p className="mt-1 text-slate-700">{profile.professionalTitle || "Adicione seu título profissional"}</p>
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-600"><MapPin aria-hidden="true" className="size-4" />{profile.serviceArea || "Informe sua área de atendimento"}</p>
+            <nav aria-label="Atalhos do perfil" className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4"><a href="#professional-photo-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Minha foto</a><a href="#portfolio-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Meus trabalhos</a><a href="#professional-data-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Meus dados</a><a href="#registration-summary-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Verificação</a></nav>
           </div>
-          {photoError ? <p role="alert" className="mt-4 text-sm font-medium text-red-700">{photoError}</p> : null}{photoConfirmationRequiredRef.current ? <button type="button" onClick={() => void confirmPhotoState()} className="mt-3 min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800">Consultar novamente</button> : null}{photoMessage ? <p role="status" className="mt-4 text-sm font-medium text-emerald-700">{photoMessage}</p> : null}
-        </section>
+        </header>
+        {photoDialog && (photoDialog === "crop" ? photoPreviewUrl : profile.photo?.url) ? <ProfessionalPhotoDialog src={(photoDialog === "crop" ? photoPreviewUrl : profile.photo?.url) ?? ""} editing={photoDialog === "crop"} onClose={() => { if (photoDialog === "crop") { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; setPhotoPreviewUrl(null); setPhotoFile(null); } setPhotoDialog(null); }} onCrop={(file) => { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); const url = URL.createObjectURL(file); previewUrlRef.current = url; setPhotoPreviewUrl(url); setPhotoFile(file); setPhotoDialog(null); }} /> : null}
 
         <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="portfolio-title">
           <h2 id="portfolio-title" className="text-xl font-bold text-slate-950">Portfólio de trabalhos</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Adicione até 12 fotos de trabalhos. Cada envio fica privado, em análise, até a aprovação administrativa.</p>
+          {profile.portfolio.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Mostre seu trabalho: adicione uma foto para começar seu portfólio.</p> : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"><label className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800">{portfolioFile?.name ?? "Selecionar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isPortfolioMutating || profile.portfolio.length >= 12} onChange={(event) => setPortfolioFile(event.target.files?.[0] ?? null)} /></label><button type="button" disabled={!portfolioFile || isPortfolioMutating || profile.portfolio.length >= 12} onClick={() => void addPortfolioItem()} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-60">{isPortfolioMutating ? "Enviando..." : "Adicionar foto"}</button></div>
           <label className="mt-3 block text-sm font-semibold text-slate-800" htmlFor="portfolio-caption">Legenda opcional</label><input id="portfolio-caption" value={portfolioCaption} maxLength={280} disabled={isPortfolioMutating} onChange={(event) => setPortfolioCaption(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3" />
           {portfolioError ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{portfolioError}</p> : null}{portfolioMessage ? <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{portfolioMessage}</p> : null}
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">{profile.portfolio.map((item) => <li key={item.id} className="overflow-hidden rounded-xl border border-slate-200">{item.url ? <img src={item.url} alt={item.caption ?? "Trabalho no portfólio"} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 p-3 text-center text-xs text-slate-600">Não foi possível carregar a prévia agora.</div>}<div className="p-3"><p className="min-h-5 text-sm text-slate-700">{item.caption ?? "Sem legenda"}</p><p className="mt-1 text-xs font-semibold text-slate-600">{item.status === "PENDING" ? "Em análise" : item.status === "APPROVED" ? "Aprovada" : `Rejeitada: ${item.rejectionReason ?? "Motivo não informado"}`}</p><button type="button" disabled={isPortfolioMutating} onClick={() => void removePortfolioItem(item.id)} className="mt-2 text-sm font-semibold text-red-700 disabled:opacity-60">Remover</button></div></li>)}</ul>
-        </section>
-
-        <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="verification-status-title">
-          <div className="flex items-start gap-3">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-blue-700" />
-            <div>
-              <h2 id="verification-status-title" className="font-bold text-slate-950">{profile.verificationStatus === "REJECTED" ? "Perfil profissional não aprovado" : profile.verificationStatus === "PENDING" ? "Verificação do perfil profissional em análise" : "Verificação do perfil profissional"}</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{profile.verificationStatus === "REJECTED" ? "Revise as informações abaixo antes de reenviar seu perfil para uma nova análise." : profile.verificationStatus === "PENDING" ? "Seu perfil foi reenviado e está aguardando uma nova análise da Soravi." : "Este status é somente leitura nesta tela."}</p>
-              <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-sm font-semibold ${verificationStyles[profile.verificationStatus]}`}>{verificationLabels[profile.verificationStatus]}</span>
-              {profile.verificationStatus === "REJECTED" && user?.professionalProfile?.reviewNotes ? <p className="mt-3 text-sm leading-6 text-red-800"><span className="font-semibold">Motivo da revisão:</span> {user.professionalProfile.reviewNotes}</p> : null}
-              {["NOT_STARTED", "REJECTED"].includes(profile.verificationStatus) && !isEditing ? <button type="button" disabled={isSubmittingVerification || (profile.verificationStatus === "REJECTED" && !isReadyToResubmit)} onClick={() => void submitForVerification()} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isSubmittingVerification ? "Enviando..." : profile.verificationStatus === "REJECTED" ? "Reenviar perfil para análise" : "Enviar perfil para análise"}</button> : null}
-              {submissionError ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{submissionError}</p> : null}
-              {submissionMessage ? <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{submissionMessage}</p> : null}
-            </div>
-          </div>
         </section>
 
         {isEditing ? <form className="mt-6 space-y-6" onSubmit={handleSubmit(saveProfile)} noValidate>
@@ -582,6 +556,40 @@ export function ProfessionalProfilePage() {
             </button>
           </div>
         </form> : <ProfileView profile={profile} onEdit={startEditing} saveMessage={saveMessage} />}
+
+        {accessToken && user ? <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshSession} /> : null}
+
+        <section className="mt-7 rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-labelledby="registration-summary-title">
+          <h2 id="registration-summary-title" className="font-bold text-blue-950">Resumo do cadastro profissional</h2>
+          <ul className="mt-3 space-y-1 text-sm leading-6 text-blue-900"><li>E-mail: {user?.emailVerified ? "confirmado" : "pendente"}</li><li>Telefone: {user?.phoneVerified ? "confirmado" : "pendente"}</li><li>Envio para identidade: {user?.professionalRegistrationCompleted ? "concluído" : "pendente"}</li><li>Informações e categorias: {profile.categories.length > 0 ? "preenchidas" : "pendentes"}</li></ul>
+          <p className="mt-3 text-sm leading-6 text-blue-900">Envie seu documento e selfie para análise. Você poderá receber novas oportunidades após a confirmação da identidade e aprovação do perfil profissional.</p>
+        </section>
+
+        {accessToken && user ? (
+          <PersonalIdentityCollection
+            key={`${user.id}:${accessToken}`}
+            accessToken={accessToken}
+            userId={user.id}
+          />
+        ) : null}
+
+        {accessToken ? <ProfessionalIdentityDocumentUpload accessToken={accessToken} onEvidenceSubmitted={refreshUser} /> : null}
+
+        <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="verification-status-title">
+          <div className="flex items-start gap-3">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-blue-700" />
+            <div>
+              <h2 id="verification-status-title" className="font-bold text-slate-950">{profile.verificationStatus === "REJECTED" ? "Perfil profissional não aprovado" : profile.verificationStatus === "PENDING" ? "Verificação do perfil profissional em análise" : "Verificação do perfil profissional"}</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{profile.verificationStatus === "REJECTED" ? "Revise as informações abaixo antes de reenviar seu perfil para uma nova análise." : profile.verificationStatus === "PENDING" ? "Seu perfil foi reenviado e está aguardando uma nova análise da Soravi." : "Este status é somente leitura nesta tela."}</p>
+              <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-sm font-semibold ${verificationStyles[profile.verificationStatus]}`}>{verificationLabels[profile.verificationStatus]}</span>
+              {profile.verificationStatus === "REJECTED" && user?.professionalProfile?.reviewNotes ? <p className="mt-3 text-sm leading-6 text-red-800"><span className="font-semibold">Motivo da revisão:</span> {user.professionalProfile.reviewNotes}</p> : null}
+              {["NOT_STARTED", "REJECTED"].includes(profile.verificationStatus) && !isEditing ? <button type="button" disabled={isSubmittingVerification || (profile.verificationStatus === "REJECTED" && !isReadyToResubmit)} onClick={() => void submitForVerification()} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isSubmittingVerification ? "Enviando..." : profile.verificationStatus === "REJECTED" ? "Reenviar perfil para análise" : "Enviar perfil para análise"}</button> : null}
+              {submissionError ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{submissionError}</p> : null}
+              {submissionMessage ? <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{submissionMessage}</p> : null}
+            </div>
+          </div>
+        </section>
+
       </div>
     </main>
   );
