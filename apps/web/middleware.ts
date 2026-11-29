@@ -29,7 +29,7 @@ function createContentSecurityPolicy(nonce: string): string {
     "style-src 'self'",
     "style-src-elem 'self'",
     "style-src-attr 'unsafe-inline'",
-    `img-src 'self' data: blob: ${apiUrl.origin} https://soravi-service-requests.42c0679b95af0c1fb21f9f188ffa732e.r2.cloudflarestorage.com`,
+    `img-src 'self' data: blob: ${apiUrl.origin} https://soravi-service-requests.42c0679b95af0c1fb21f9f188ffa732e.r2.cloudflarestorage.com${apiUrl.hostname === "api-staging.soravi.com.br" ? " https://soravi-service-requests-staging.42c0679b95af0c1fb21f9f188ffa732e.r2.cloudflarestorage.com" : ""}`,
     "font-src 'self' data:",
     `connect-src 'self' ${apiUrl.origin} ${websocketUrl.origin} https://viacep.com.br https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com`,
   ].join("; ");

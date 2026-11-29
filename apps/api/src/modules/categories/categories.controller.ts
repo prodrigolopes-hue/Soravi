@@ -26,6 +26,7 @@ export class CategoriesController {
 
   @Get(":id/card-image")
   @Header("Cache-Control", "no-store")
+  @Header("Cross-Origin-Resource-Policy", "cross-origin")
   @Redirect(undefined, 302)
   async cardImage(@Param("id", ParseUUIDPipe) id: string) {
     return { url: await this.cardImageService.readUrl(id) };
