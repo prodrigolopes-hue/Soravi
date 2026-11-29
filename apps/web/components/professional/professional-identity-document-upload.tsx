@@ -112,7 +112,8 @@ export function ProfessionalIdentityDocumentUpload({ accessToken, onEvidenceSubm
   const guidance = status?.status === "UNDER_REVIEW" ? "Documento enviado — aguardando análise." : status?.status === "CLOSED" && status.result === "CONFIRMED" ? "Identidade confirmada." : status?.status === "CLOSED" ? "Não foi possível confirmar sua identidade. Revise a imagem e envie um novo documento." : null;
   return <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="identity-document-title">
     <h2 id="identity-document-title" className="text-xl font-bold text-slate-950">Documento de identidade</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-600">Envie uma foto legível da sua CIN, RG ou CNH. Após o envio, você poderá adicionar uma selfie. Os arquivos são usados somente na análise interna e não aparecem para clientes nem no seu perfil público.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-600">Envie a frente e o verso da sua CIN, RG ou CNH em uma única imagem, com todos os dados legíveis. Se necessário, junte as duas fotos em uma imagem antes de enviar.</p>
+    <p className="mt-2 text-sm leading-6 text-slate-600">Após o envio, você poderá adicionar uma selfie. Os arquivos são usados somente na análise interna e não aparecem para clientes nem no seu perfil público.</p>
     {guidance ? <p role="status" className="mt-3 text-sm font-medium text-slate-800">{guidance}</p> : null}
     {maySubmit ? <label className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Selecionar documento<input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={isSubmitting} onChange={selectFile} /></label> : null}
     {file ? <p className="mt-3 text-sm text-slate-700">Arquivo selecionado: {file.name}</p> : null}
