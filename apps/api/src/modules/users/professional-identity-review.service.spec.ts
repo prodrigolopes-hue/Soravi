@@ -120,7 +120,7 @@ describe("ProfessionalIdentityReviewService", () => {
       evidenceReferences: [],
       evidenceDisposalSuspensionEvents: [{ action: "APPLIED", reason: "Investigação aberta", createdAt: new Date("2026-10-31T12:30:00.000Z"), operator: { name: "Administradora" } }],
       professionalProfile: {
-        displayName: "Ana",
+        displayName: "Nome público", user: { name: "Ana" },
         identityVerificationAttempts: [{
           id: "legacy-attempt",
           status: "CLOSED",
@@ -157,12 +157,12 @@ describe("ProfessionalIdentityReviewService", () => {
     expect(JSON.stringify(legacyResponse)).not.toContain("email");
   });
   it("details indica somente a existência de selfie ativa", async () => {
-    prisma.professionalIdentityVerificationAttempt.findUnique.mockResolvedValue({ id: "attempt", status: "UNDER_REVIEW", result: "PENDING", createdAt: new Date(), closedAt: null, requiresSelfie: true, evidenceReferences: [{ id: "active-selfie" }], evidenceDisposalSuspensionEvents: [], professionalProfile: { displayName: "Ana", identityVerificationAttempts: [] } });
+    prisma.professionalIdentityVerificationAttempt.findUnique.mockResolvedValue({ id: "attempt", status: "UNDER_REVIEW", result: "PENDING", createdAt: new Date(), closedAt: null, requiresSelfie: true, evidenceReferences: [{ id: "active-selfie" }], evidenceDisposalSuspensionEvents: [], professionalProfile: { displayName: "Nome público", user: { name: "Ana" }, identityVerificationAttempts: [] } });
     await expect(service.details("attempt")).resolves.toMatchObject({ attempt: { hasActiveSelfie: true } });
     expect(prisma.professionalIdentityVerificationAttempt.findUnique).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ evidenceReferences: expect.objectContaining({ where: { kind: "SELFIE", supersededAt: null }, select: { id: true } }) }) }));
   });
   it.each(["ausente", "substituída"])('não indica selfie ativa quando ela está %s', async () => {
-    prisma.professionalIdentityVerificationAttempt.findUnique.mockResolvedValue({ id: "attempt", status: "UNDER_REVIEW", result: "PENDING", createdAt: new Date(), closedAt: null, requiresSelfie: true, evidenceReferences: [], evidenceDisposalSuspensionEvents: [], professionalProfile: { displayName: "Ana", identityVerificationAttempts: [] } });
+    prisma.professionalIdentityVerificationAttempt.findUnique.mockResolvedValue({ id: "attempt", status: "UNDER_REVIEW", result: "PENDING", createdAt: new Date(), closedAt: null, requiresSelfie: true, evidenceReferences: [], evidenceDisposalSuspensionEvents: [], professionalProfile: { displayName: "Nome público", user: { name: "Ana" }, identityVerificationAttempts: [] } });
     await expect(service.details("attempt")).resolves.toMatchObject({ attempt: { hasActiveSelfie: false } });
   });
   it("não descriptografa nem retorna CPF se a auditoria falhar", async () => {

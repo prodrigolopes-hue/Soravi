@@ -117,6 +117,7 @@ export class ProfessionalIdentityReviewService {
         professionalProfile: {
           select: {
             displayName: true,
+            user: { select: { name: true } },
             identityVerificationAttempts: {
               select: {
                 id: true,
@@ -145,7 +146,7 @@ export class ProfessionalIdentityReviewService {
     });
     if (!attempt) throw new NotFoundException({ code: "IDENTITY_REVIEW_NOT_FOUND", message: "Análise não encontrada." });
     const suspensionEvents = attempt.evidenceDisposalSuspensionEvents;
-    return { attempt: { id: attempt.id, status: attempt.status, result: attempt.result, createdAt: attempt.createdAt, closedAt: attempt.closedAt, requiresSelfie: attempt.requiresSelfie, hasActiveSelfie: attempt.evidenceReferences.length > 0 }, professionalName: attempt.professionalProfile.displayName, disposalSuspension: { active: suspensionEvents[0]?.action === "APPLIED", events: suspensionEvents }, history: attempt.professionalProfile.identityVerificationAttempts.map((item) => ({ id: item.id, status: item.status, result: item.result, createdAt: item.createdAt, closedAt: item.closedAt, requiresSelfie: item.requiresSelfie, documentSubmitted: item.evidenceReferences.some((evidence) => evidence.kind === "DOCUMENT"), selfieSubmitted: item.evidenceReferences.some((evidence) => evidence.kind === "SELFIE"), decisions: item.decisions })) };
+    return { attempt: { id: attempt.id, status: attempt.status, result: attempt.result, createdAt: attempt.createdAt, closedAt: attempt.closedAt, requiresSelfie: attempt.requiresSelfie, hasActiveSelfie: attempt.evidenceReferences.length > 0 }, professionalName: attempt.professionalProfile.user.name, disposalSuspension: { active: suspensionEvents[0]?.action === "APPLIED", events: suspensionEvents }, history: attempt.professionalProfile.identityVerificationAttempts.map((item) => ({ id: item.id, status: item.status, result: item.result, createdAt: item.createdAt, closedAt: item.closedAt, requiresSelfie: item.requiresSelfie, documentSubmitted: item.evidenceReferences.some((evidence) => evidence.kind === "DOCUMENT"), selfieSubmitted: item.evidenceReferences.some((evidence) => evidence.kind === "SELFIE"), decisions: item.decisions })) };
   }
 
   async revealCpf(adminUserId: string, attemptId: string) {
