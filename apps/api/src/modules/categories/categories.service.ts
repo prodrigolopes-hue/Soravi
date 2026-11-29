@@ -16,6 +16,7 @@ const categoryPublicSelect = {
   icon: true,
   displayOrder: true,
   isFeatured: true,
+  cardImageKey: true,
 } satisfies Prisma.CategorySelect;
 
 const categoryAdminSelect = {
@@ -24,6 +25,8 @@ const categoryAdminSelect = {
   slug: true,
   isActive: true,
   isFeatured: true,
+  description: true,
+  cardImageKey: true,
   displayOrder: true,
   createdAt: true,
   updatedAt: true,
@@ -36,6 +39,13 @@ function categorySlug(name: string): string {
 @Injectable()
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async setDescription(id: string, rawDescription: string) {
+    const description = rawDescription.trim();
+    const result = await this.prisma.category.updateMany({ where: { id }, data: { description: description || null } });
+    if (result.count === 0) throw new NotFoundException("Categoria não encontrada.");
+    return { saved: true };
+  }
 
   async createAdminCategory(rawName: string) {
     const name = rawName.trim().replace(/\s+/gu, " ");

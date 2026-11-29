@@ -12,7 +12,7 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 
 describe("CategoriesController", () => {
-  it.each(["createAdminCategory", "setActive"] as const)("restringe %s a administradores autenticados", (method) => {
+  it.each(["createAdminCategory", "setActive", "setDescription", "setCardImage"] as const)("restringe %s a administradores autenticados", (method) => {
     expect(Reflect.getMetadata("__guards__", CategoriesController.prototype[method])).toEqual([AccessTokenGuard, RolesGuard]);
     expect(Reflect.getMetadata("roles", CategoriesController.prototype[method])).toEqual([Role.ADMIN]);
   });
@@ -44,6 +44,7 @@ describe("CategoriesController", () => {
 
     controller = new CategoriesController(
       categoriesServiceMock as unknown as CategoriesService,
+      {} as never,
     );
   });
 

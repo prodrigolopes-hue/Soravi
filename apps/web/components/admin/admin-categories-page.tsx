@@ -12,7 +12,7 @@ import {
   adminCategorySuggestionsUrl,
 } from "../../lib/api";
 import { useAuth } from "../auth/auth-provider";
-import { CategoryActiveToggle, CategoryFeaturedToggle, CategoryManagementButtons, CategoryManagementDialog, CreateCategoryForm } from "./category-management-dialog";
+import { CategoryActiveToggle, CategoryCardEditor, CategoryFeaturedToggle, CategoryManagementButtons, CategoryManagementDialog, CreateCategoryForm } from "./category-management-dialog";
 import { AdminBackLink } from "./admin-back-link";
 
 const PAGE_SIZE = 20;
@@ -41,6 +41,8 @@ interface AdminCategoryItem {
   slug: string;
   isActive: boolean;
   isFeatured: boolean | null;
+  description: string | null;
+  hasCardImage: boolean;
   displayOrder: number;
   createdAt: string;
   updatedAt: string;
@@ -182,6 +184,8 @@ function parseCategoriesRoot(payload: unknown): AdminCategoriesApiResponse | nul
       slug: candidate.slug,
       isActive: candidate.isActive,
       isFeatured: typeof candidate.isFeatured === "boolean" ? candidate.isFeatured : null,
+      description: typeof candidate.description === "string" ? candidate.description : null,
+      hasCardImage: candidate.hasCardImage === true,
       displayOrder: candidate.displayOrder,
       createdAt: candidate.createdAt,
       updatedAt: candidate.updatedAt,
@@ -624,6 +628,7 @@ function AdminCategoriesSection() {
                   <CategoryManagementButtons item={item} onOpen={setManagement} />
                   {accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}
                   {accessToken ? <CategoryActiveToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}
+                  {accessToken ? <CategoryCardEditor item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}
                 </div>
               </article>
             ))}
@@ -652,7 +657,7 @@ function AdminCategoriesSection() {
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{item.displayOrder}</td>
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{formatDate(item.createdAt)}</td>
                     <td className="border-b border-slate-100 px-3 py-4 text-sm text-slate-700">{formatDate(item.updatedAt)}</td>
-                    <td className="space-y-2 border-b border-slate-100 px-3 py-4"><CategoryManagementButtons item={item} onOpen={setManagement} />{accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}{accessToken ? <CategoryActiveToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}</td>
+                    <td className="space-y-2 border-b border-slate-100 px-3 py-4"><CategoryManagementButtons item={item} onOpen={setManagement} />{accessToken ? <CategoryFeaturedToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}{accessToken ? <CategoryActiveToggle item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}{accessToken ? <CategoryCardEditor item={item} accessToken={accessToken} onSaved={() => fetchCategories(page)} /> : null}</td>
                   </tr>
                 ))}
               </tbody>

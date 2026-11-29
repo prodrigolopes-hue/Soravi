@@ -3,9 +3,30 @@
 import { useEffect, useState } from "react";
 import { adminCategoriesUrl } from "../../lib/api";
 
-export type CategoryManagementItem = { id: string; name: string; slug: string; isActive: boolean; isFeatured: boolean | null; displayOrder: number; createdAt: string; updatedAt: string };
+export type CategoryManagementItem = { id: string; name: string; slug: string; isActive: boolean; isFeatured: boolean | null; description: string | null; hasCardImage: boolean; displayOrder: number; createdAt: string; updatedAt: string };
 type Mode = "edit" | "split";
 type Preview = { serviceRequests: number; historicalRequests: number; professionals: Array<{ id: string; displayName: string; user: { email: string } }> };
+
+export function CategoryCardEditor({ item, accessToken, onSaved }: { item: CategoryManagementItem; accessToken: string; onSaved: () => Promise<void> }) {
+  const [description, setDescription] = useState(item.description ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  async function save(kind: "description" | "image") {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (kind === "image" && (!file || file.size > 5 * 1024 * 1024)) throw new Error("Selecione uma imagem de até 5 MB.");
+      const body = kind === "image" ? new FormData() : JSON.stringify({ description });
+      if (body instanceof FormData && file) body.append("image", file);
+      const response = await fetch(`${adminCategoriesUrl}/${encodeURIComponent(item.id)}/${kind === "image" ? "card-image" : "description"}`, { method: kind === "image" ? "PUT" : "PATCH", headers: { Authorization: `Bearer ${accessToken}`, ...(kind === "description" ? { "Content-Type": "application/json" } : {}) }, credentials: "include", body });
+      if (!response.ok) { const data: unknown = await response.json().catch(() => null); throw new Error(data && typeof data === "object" && "message" in data && typeof data.message === "string" ? data.message : "Não foi possível salvar. Tente novamente."); }
+      setMessage(kind === "image" ? "Imagem salva." : "Descrição salva.");
+      await onSaved();
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível salvar."); } finally { setBusy(false); }
+  }
+  return <details className="rounded-lg border border-blue-200 p-2"><summary className="cursor-pointer text-sm font-semibold text-blue-800">Editar card</summary><div className="mt-3 space-y-3"><p className="text-xs text-slate-600">Personalize o card mostrado na página inicial quando esta categoria estiver em destaque.</p><label className="block text-sm font-semibold">Descrição<textarea value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded border border-slate-300 p-2 font-normal" rows={3} /></label><button type="button" disabled={busy} onClick={() => void save("description")} className="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Salvar descrição</button><label className="block text-sm font-semibold">Imagem do computador<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm font-normal" /></label><p className="text-xs text-slate-600">JPG, PNG ou WebP, até 5 MB. A imagem será ajustada ao formato do card.</p><button type="button" disabled={busy || !file} onClick={() => void save("image")} className="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Enviar imagem</button>{message ? <p role="status" className="text-sm text-emerald-700">{message}</p> : null}{error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}</div></details>;
+}
 
 export function CreateCategoryForm({ accessToken, onSaved }: { accessToken: string; onSaved: () => Promise<void> }) {
   const [name, setName] = useState("");

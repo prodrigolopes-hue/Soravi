@@ -6,6 +6,8 @@ export type CategoriesAdminCategoryRecord = Pick<
 > & {
   isActive: boolean;
   isFeatured?: boolean;
+  description?: string | null;
+  cardImageKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -16,6 +18,8 @@ export class CategoriesAdminCategoryItemResponseDto {
   slug!: string;
   isActive!: boolean;
   isFeatured!: boolean;
+  description!: string | null;
+  hasCardImage!: boolean;
   displayOrder!: number;
   createdAt!: Date;
   updatedAt!: Date;
@@ -26,6 +30,8 @@ export class CategoriesAdminCategoryItemResponseDto {
     this.slug = record.slug;
     this.isActive = record.isActive;
     this.isFeatured = record.isFeatured ?? false;
+    this.description = record.description ?? null;
+    this.hasCardImage = Boolean(record.cardImageKey);
     this.displayOrder = record.displayOrder;
     this.createdAt = record.createdAt;
     this.updatedAt = record.updatedAt;

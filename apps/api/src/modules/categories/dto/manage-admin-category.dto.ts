@@ -1,4 +1,10 @@
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsString, IsUUID, Length } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsString, IsUUID, Length, MaxLength } from "class-validator";
+
+export class SetCategoryDescriptionDto {
+  @IsString()
+  @MaxLength(500)
+  description!: string;
+}
 
 export class CreateAdminCategoryDto {
   @IsString()

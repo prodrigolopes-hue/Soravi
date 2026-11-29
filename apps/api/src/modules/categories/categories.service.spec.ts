@@ -135,6 +135,7 @@ describe("CategoriesService", () => {
         icon: true,
         displayOrder: true,
         isFeatured: true,
+        cardImageKey: true,
       },
     });
     expect(result).toEqual(
@@ -185,6 +186,8 @@ describe("CategoriesService", () => {
         slug: true,
         isActive: true,
         isFeatured: true,
+        description: true,
+        cardImageKey: true,
         displayOrder: true,
         createdAt: true,
         updatedAt: true,
@@ -237,12 +240,14 @@ describe("CategoriesService", () => {
       slug: "alfaiataria",
       isActive: false,
       isFeatured: false,
+      description: null,
+      hasCardImage: false,
       displayOrder: 1,
       createdAt: new Date("2026-08-10T10:00:00.000Z"),
       updatedAt: new Date("2026-08-11T10:00:00.000Z"),
     });
 
-    expect(firstItem).not.toHaveProperty("description");
+    expect(firstItem).not.toHaveProperty("cardImageKey");
     expect(firstItem).not.toHaveProperty("icon");
   });
 
