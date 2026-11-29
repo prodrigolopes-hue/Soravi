@@ -19,6 +19,7 @@ import {
 import { z } from "../../lib/zod";
 import { useAuth } from "../auth/auth-provider";
 import { ProfessionalAvatar } from "./professional-avatar";
+import { ProfessionalPhotoDialog } from "./professional-photo-dialog";
 
 const profileFormSchema = z.object({
   displayName: z.string().trim().min(2, "Informe um nome público com pelo menos 2 caracteres.").max(120, "Use no máximo 120 caracteres."),
@@ -71,6 +72,7 @@ export function ProfessionalProfilePage() {
   const [isReadyToResubmit, setIsReadyToResubmit] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoDialog, setPhotoDialog] = useState<"crop" | "view" | null>(null);
   const [isPhotoMutating, setIsPhotoMutating] = useState(false);
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -196,7 +198,7 @@ export function ProfessionalProfilePage() {
   }, []);
 
   useEffect(() => {
-    setPhotoFile(null); setPhotoMessage(null); setPhotoError(null);
+    setPhotoFile(null); setPhotoMessage(null); setPhotoError(null); setPhotoDialog(null);
     if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
     setPhotoPreviewUrl(null);
   }, [accessToken]);
@@ -333,7 +335,7 @@ export function ProfessionalProfilePage() {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     const preview = URL.createObjectURL(file);
     previewUrlRef.current = preview;
-    setPhotoPreviewUrl(preview); setPhotoFile(file);
+    setPhotoPreviewUrl(preview); setPhotoFile(file); setPhotoDialog("crop");
   }
 
   async function refreshPhotoState(expectedSession: string, clearSelection = false): Promise<boolean> {
@@ -474,10 +476,10 @@ export function ProfessionalProfilePage() {
           <div className="h-24 bg-gradient-to-r from-blue-700 via-blue-600 to-sky-400 sm:h-32" aria-hidden="true" />
           <div className="px-5 pb-6 sm:px-8">
             <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
-              <div id="professional-photo-title" className="flex flex-wrap items-end gap-3"><div className="rounded-full bg-white p-1 shadow-md">{photoPreviewUrl ? <img src={photoPreviewUrl} alt="Prévia da nova foto" className="size-24 rounded-full object-cover sm:size-28" /> : <ProfessionalAvatar name={profile.displayName} photo={profile.photo} className="size-24 sm:size-28" onRefresh={() => { if (!photoMutationRef.current && !isPhotoMutating && !photoConfirmationRequiredRef.current) void refreshPhotoState(sessionId); }} />}</div><label className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 ${isPhotoMutating ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}><Upload aria-hidden="true" className="size-4" />{profile.photo ? "Alterar foto" : "Selecionar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isPhotoMutating} onChange={(event) => selectPhoto(event.target.files?.[0])} /></label></div>
+              <div id="professional-photo-title" className="flex flex-wrap items-end gap-3"><div className="rounded-full bg-white p-1 shadow-md">{photoPreviewUrl ? <img src={photoPreviewUrl} alt="Prévia da nova foto" className="size-24 rounded-full object-cover sm:size-28" /> : <ProfessionalAvatar name={profile.displayName} photo={profile.photo} className="size-24 sm:size-28" onRefresh={() => { if (!photoMutationRef.current && !isPhotoMutating && !photoConfirmationRequiredRef.current) void refreshPhotoState(sessionId); }} />}</div><label className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 ${isPhotoMutating ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}><Upload aria-hidden="true" className="size-4" />{profile.photo ? "Alterar foto" : "Selecionar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isPhotoMutating} onChange={(event) => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }} /></label>{profile.photo && !photoFile ? <button type="button" onClick={() => setPhotoDialog("view")} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700">Ver foto</button> : null}</div>
               <button type="button" onClick={() => { if (!isEditing) startEditing(); window.setTimeout(() => document.getElementById("professional-data-title")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }} className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-800">Editar informações</button>
             </div>
-            <p className="mt-3 text-xs leading-5 text-slate-600">JPEG, PNG ou WebP de até 5 MB. A imagem terá corte central quadrado.</p>
+            <p className="mt-3 text-xs leading-5 text-slate-600">JPEG, PNG ou WebP de até 5 MB. Você poderá ajustar o enquadramento.</p>
             <div className="flex flex-wrap gap-3">{photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void savePhoto()} className="mt-3 min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{isPhotoMutating ? "Salvando..." : "Salvar foto"}</button> : null}{profile.photo && !photoFile ? <button type="button" disabled={isPhotoMutating} onClick={() => void removePhoto()} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-red-700 disabled:opacity-60"><Trash2 aria-hidden="true" className="size-4" />Remover foto</button> : null}</div>
             {photoError ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{photoError}</p> : null}{photoConfirmationRequiredRef.current ? <button type="button" onClick={() => void confirmPhotoState()} className="mt-3 min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800">Consultar novamente</button> : null}{photoMessage ? <p role="status" className="mt-3 text-sm font-medium text-emerald-700">{photoMessage}</p> : null}
             <p className="mt-4 text-sm font-semibold text-blue-700">Meu perfil profissional</p>
@@ -487,6 +489,7 @@ export function ProfessionalProfilePage() {
             <nav aria-label="Atalhos do perfil" className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4"><a href="#professional-photo-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Minha foto</a><a href="#portfolio-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Meus trabalhos</a><a href="#professional-data-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Meus dados</a><a href="#registration-summary-title" className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Verificação</a></nav>
           </div>
         </header>
+        {photoDialog && (photoDialog === "crop" ? photoPreviewUrl : profile.photo?.url) ? <ProfessionalPhotoDialog src={(photoDialog === "crop" ? photoPreviewUrl : profile.photo?.url) ?? ""} editing={photoDialog === "crop"} onClose={() => { if (photoDialog === "crop") { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; setPhotoPreviewUrl(null); setPhotoFile(null); } setPhotoDialog(null); }} onCrop={(file) => { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); const url = URL.createObjectURL(file); previewUrlRef.current = url; setPhotoPreviewUrl(url); setPhotoFile(file); setPhotoDialog(null); }} /> : null}
 
         <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="portfolio-title">
           <h2 id="portfolio-title" className="text-xl font-bold text-slate-950">Portfólio de trabalhos</h2>
