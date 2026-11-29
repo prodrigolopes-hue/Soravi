@@ -607,7 +607,7 @@ function ProfileView({ profile, fullName, onEdit, saveMessage }: { profile: Prof
   return <div className="mt-6 space-y-6">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="professional-data-title">
       <div className="flex items-start justify-between gap-4">
-        <div><h2 id="professional-data-title" className="text-xl font-bold text-slate-950">Informações profissionais</h2><p className="mt-2 text-sm leading-6 text-slate-600">Confira como suas informações aparecem na Soravi.</p></div>
+        <div><h2 id="professional-data-title" className="text-xl font-bold text-slate-950">Informações profissionais</h2><p className="mt-2 text-sm leading-6 text-slate-600">Confira seu nome cadastrado e as informações do seu perfil profissional.</p></div>
         <UserRound aria-hidden="true" className="size-6 shrink-0 text-blue-700" />
       </div>
       <dl className="mt-6 space-y-5">
