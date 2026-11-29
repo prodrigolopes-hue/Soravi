@@ -41,6 +41,37 @@ describe("CategoriesService", () => {
     jest.clearAllMocks();
   });
 
+  it("cria categoria ativa fora dos destaques com endereço normalizado", async () => {
+    const tx = { $executeRaw: jest.fn(), category: { findMany: jest.fn().mockResolvedValue([]), aggregate: jest.fn().mockResolvedValue({ _max: { displayOrder: 3 } }), create: jest.fn().mockResolvedValue({ id: "id" }) } };
+    prismaMock.$transaction.mockImplementation((callback) => callback(tx));
+    await service.createAdminCategory("  Decoração   de Interiores  ");
+    expect(tx.category.create).toHaveBeenCalledWith(expect.objectContaining({ data: { name: "Decoração de Interiores", slug: "decoracao-de-interiores", isActive: true, isFeatured: false, displayOrder: 4 } }));
+  });
+
+  it("rejeita nome duplicado mesmo quando a categoria existente foi renomeada", async () => {
+    const tx = { $executeRaw: jest.fn(), category: { findMany: jest.fn().mockResolvedValue([{ name: "Manicure", slug: "outro-endereco" }]), aggregate: jest.fn(), create: jest.fn() } };
+    prismaMock.$transaction.mockImplementation((callback) => callback(tx));
+    await expect(service.createAdminCategory("MANICURE")).rejects.toThrow("Já existe uma categoria");
+    expect(tx.category.create).not.toHaveBeenCalled();
+  });
+
+  it("rejeita nomes sem conteúdo utilizável e o endereço reservado", async () => {
+    await expect(service.createAdminCategory("   ")).rejects.toThrow("nome válido");
+    await expect(service.createAdminCategory("Outros")).rejects.toThrow("nome válido");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("desativa sem excluir vínculos e retira o destaque; reativação não o restaura", async () => {
+    const tx = { $executeRaw: jest.fn(), category: { findUnique: jest.fn().mockResolvedValue({ id: "id", isActive: true }), update: jest.fn() } };
+    prismaMock.$transaction.mockImplementation((callback) => callback(tx));
+    await service.setActive("id", false, true);
+    expect(tx.category.update).toHaveBeenCalledWith(expect.objectContaining({ data: { isActive: false, isFeatured: false } }));
+    tx.category.findUnique.mockResolvedValue({ id: "id", isActive: false });
+    await service.setActive("id", true, false);
+    expect(tx.category.update).toHaveBeenCalledWith(expect.objectContaining({ data: { isActive: true } }));
+    await expect(service.setActive("id", true, true)).rejects.toThrow("foi alterada");
+  });
+
   it("limita os destaques a oito e permite retirar sem alterar a atividade", async () => {
     const tx = { $executeRaw: jest.fn(), category: { findUnique: jest.fn(), count: jest.fn(), update: jest.fn() } };
     prismaMock.$transaction.mockImplementation((callback) => callback(tx));
@@ -104,6 +135,7 @@ describe("CategoriesService", () => {
         icon: true,
         displayOrder: true,
         isFeatured: true,
+        cardImageKey: true,
       },
     });
     expect(result).toEqual(
@@ -154,6 +186,8 @@ describe("CategoriesService", () => {
         slug: true,
         isActive: true,
         isFeatured: true,
+        description: true,
+        cardImageKey: true,
         displayOrder: true,
         createdAt: true,
         updatedAt: true,
@@ -206,12 +240,14 @@ describe("CategoriesService", () => {
       slug: "alfaiataria",
       isActive: false,
       isFeatured: false,
+      description: null,
+      hasCardImage: false,
       displayOrder: 1,
       createdAt: new Date("2026-08-10T10:00:00.000Z"),
       updatedAt: new Date("2026-08-11T10:00:00.000Z"),
     });
 
-    expect(firstItem).not.toHaveProperty("description");
+    expect(firstItem).not.toHaveProperty("cardImageKey");
     expect(firstItem).not.toHaveProperty("icon");
   });
 

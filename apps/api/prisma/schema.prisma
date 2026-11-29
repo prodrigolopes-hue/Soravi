@@ -748,6 +748,7 @@ model Category {
   name         String  @db.VarChar(120)
   slug         String  @unique(map: "categories_slug_key") @db.VarChar(120)
   description  String? @db.VarChar(500)
+  cardImageKey String? @map("card_image_key") @db.VarChar(255)
   icon         String? @db.VarChar(64)
   isActive     Boolean @default(true) @map("is_active")
   isFeatured   Boolean @default(false) @map("is_featured")

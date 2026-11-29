@@ -7,10 +7,20 @@ import { CategoriesAdminListResponseDto } from "./dto/categories-admin-list-resp
 import { CategoriesAdminQueryDto } from "./dto/categories-admin-query.dto";
 import { CategoryResponseDto } from "./dto/category-response.dto";
 import { SetCategoryFeaturedDto } from "./dto/set-category-featured.dto";
+import { CreateAdminCategoryDto, SetAdminCategoryActiveDto } from "./dto/manage-admin-category.dto";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 
 describe("CategoriesController", () => {
+  it.each(["createAdminCategory", "setActive", "setDescription", "setCardImage"] as const)("restringe %s a administradores autenticados", (method) => {
+    expect(Reflect.getMetadata("__guards__", CategoriesController.prototype[method])).toEqual([AccessTokenGuard, RolesGuard]);
+    expect(Reflect.getMetadata("roles", CategoriesController.prototype[method])).toEqual([Role.ADMIN]);
+  });
+  it("valida dados de criação e de alteração de estado", async () => {
+    expect(await validate(plainToInstance(CreateAdminCategoryDto, { name: "Pintor" }))).toHaveLength(0);
+    expect((await validate(plainToInstance(CreateAdminCategoryDto, { name: "" }))).length).toBeGreaterThan(0);
+    expect((await validate(plainToInstance(SetAdminCategoryActiveDto, { isActive: "false", expectedActive: true }))).length).toBeGreaterThan(0);
+  });
   it("restringe a seleção de destaque a administradores autenticados", () => {
     expect(Reflect.getMetadata("__guards__", CategoriesController.prototype.setFeatured)).toEqual([AccessTokenGuard, RolesGuard]);
     expect(Reflect.getMetadata("roles", CategoriesController.prototype.setFeatured)).toEqual([Role.ADMIN]);
@@ -34,6 +44,7 @@ describe("CategoriesController", () => {
 
     controller = new CategoriesController(
       categoriesServiceMock as unknown as CategoriesService,
+      {} as never,
     );
   });
 

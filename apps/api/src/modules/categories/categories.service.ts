@@ -16,6 +16,7 @@ const categoryPublicSelect = {
   icon: true,
   displayOrder: true,
   isFeatured: true,
+  cardImageKey: true,
 } satisfies Prisma.CategorySelect;
 
 const categoryAdminSelect = {
@@ -24,14 +25,57 @@ const categoryAdminSelect = {
   slug: true,
   isActive: true,
   isFeatured: true,
+  description: true,
+  cardImageKey: true,
   displayOrder: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.CategorySelect;
 
+function categorySlug(name: string): string {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120);
+}
+
 @Injectable()
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async setDescription(id: string, rawDescription: string) {
+    const description = rawDescription.trim();
+    const result = await this.prisma.category.updateMany({ where: { id }, data: { description: description || null } });
+    if (result.count === 0) throw new NotFoundException("Categoria não encontrada.");
+    return { saved: true };
+  }
+
+  async createAdminCategory(rawName: string) {
+    const name = rawName.trim().replace(/\s+/gu, " ");
+    const slug = categorySlug(name);
+    if (!name || !slug || slug === "outros") throw new BadRequestException("Informe um nome válido para a categoria.");
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(874216)`);
+        const existing = await tx.category.findMany({ select: { name: true, slug: true } });
+        if (existing.some((category) => category.slug === slug || categorySlug(category.name) === slug)) {
+          throw new ConflictException("Já existe uma categoria com esse nome ou endereço, inclusive entre as inativas.");
+        }
+        const maximum = await tx.category.aggregate({ _max: { displayOrder: true } });
+        return tx.category.create({ data: { name, slug, isActive: true, isFeatured: false, displayOrder: (maximum._max.displayOrder ?? -1) + 1 }, select: categoryAdminSelect });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === "P2002" || error.code === "P2034")) throw new ConflictException("A categoria já existe ou houve uma alteração simultânea. Atualize e tente novamente.");
+      throw error;
+    }
+  }
+
+  async setActive(id: string, isActive: boolean, expectedActive: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(874217)`);
+      const category = await tx.category.findUnique({ where: { id }, select: { id: true, isActive: true } });
+      if (!category) throw new NotFoundException("Categoria não encontrada.");
+      if (category.isActive !== expectedActive) throw new ConflictException("A categoria foi alterada. Atualize e tente novamente.");
+      return tx.category.update({ where: { id }, data: isActive ? { isActive: true } : { isActive: false, isFeatured: false }, select: categoryAdminSelect });
+    });
+  }
 
   async setFeatured(id: string, isFeatured: boolean) {
     return this.prisma.$transaction(async (tx) => {

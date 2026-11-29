@@ -6,6 +6,7 @@ export interface CategoryResponseDtoProperties {
   icon: string | null;
   displayOrder: number;
   isFeatured?: boolean;
+  cardImageKey?: string | null;
 }
 
 export class CategoryResponseDto {
@@ -16,6 +17,7 @@ export class CategoryResponseDto {
   readonly icon: string | null;
   readonly displayOrder: number;
   readonly isFeatured: boolean;
+  readonly hasCardImage: boolean;
 
   constructor(properties: CategoryResponseDtoProperties) {
     this.id = properties.id;
@@ -25,5 +27,6 @@ export class CategoryResponseDto {
     this.icon = properties.icon;
     this.displayOrder = properties.displayOrder;
     this.isFeatured = properties.isFeatured ?? false;
+    this.hasCardImage = Boolean(properties.cardImageKey);
   }
 }

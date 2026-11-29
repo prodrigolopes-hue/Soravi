@@ -21,6 +21,7 @@ interface ServiceCategory {
   icon: string | null;
   displayOrder: number;
   isFeatured?: boolean;
+  hasCardImage?: boolean;
 }
 
 const categoryIconMap: Record<string, LucideIcon> = {
@@ -114,9 +115,9 @@ export async function ServiceCategories() {
 
         {hasCategories ? (
           <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {featured.map(({ id, name, slug, description, icon }) => {
+            {featured.map(({ id, name, slug, description, icon, hasCardImage }) => {
               const Icon = resolveCategoryIcon(icon);
-              const imageSrc = categoryImageBySlug[slug];
+              const imageSrc = hasCardImage ? `${categoriesUrl}/${encodeURIComponent(id)}/card-image` : categoryImageBySlug[slug];
 
               return (
                 <Link
@@ -129,6 +130,7 @@ export async function ServiceCategories() {
                     <div className="aspect-video bg-slate-100">
                       <Image
                         src={imageSrc}
+                        unoptimized={Boolean(hasCardImage)}
                         alt={`Profissional de ${name} em atendimento`}
                         width={960}
                         height={540}
