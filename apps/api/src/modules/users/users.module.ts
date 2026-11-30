@@ -4,6 +4,8 @@ import { PrismaModule } from "../../database/prisma.module";
 import { StorageModule } from "../../storage/storage.module";
 import { AccessTokenModule } from "../auth/access-token.module";
 import { UsersController } from "./users.controller";
+import { UsersUnverifiedEmailController } from "./users-unverified-email.controller";
+import { UsersUnverifiedEmailService } from "./users-unverified-email.service";
 import { CurrentProfessionalProfileService } from "./current-professional-profile.service";
 import { CustomerProfileActivationService } from "./customer-profile-activation.service";
 import { ProfessionalProfileActivationService } from "./professional-profile-activation.service";
@@ -31,9 +33,10 @@ import { ProfessionalIdentityEvidenceDisposalService } from "./professional-iden
     AccessTokenModule,
     StorageModule,
   ],
-  controllers: [UsersController],
+  controllers: [UsersController, UsersUnverifiedEmailController],
   providers: [
     UsersService,
+    UsersUnverifiedEmailService,
     CustomerProfileActivationService,
     ProfessionalProfileActivationService,
     CurrentProfessionalProfileService,

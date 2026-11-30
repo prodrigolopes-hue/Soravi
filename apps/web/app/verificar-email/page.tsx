@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../../components/auth/auth-provider";
+import { ChangeUnverifiedEmail } from "../../components/auth/change-unverified-email";
 import { phoneVerificationDestination } from "../../components/auth/phone-verification-routing";
 import { apiBaseUrl } from "../../lib/api";
 import { safeDirectedRequestReturnTo, withDirectedRequestReturnTo } from "../../lib/directed-service-request";
@@ -16,7 +17,7 @@ import { registrationGuidance } from "./registration-guidance";
 type State = "loading" | "registration" | "invalid" | "missing" | "success";
 
 export default function VerifyEmailPage() {
-  const { accessToken, isAuthenticated, isLoading, signOut, user } = useAuth();
+  const { accessToken, isAuthenticated, isLoading, signOut, user, refreshUser } = useAuth();
   const [state, setState] = useState<State>("loading");
   const [token, setToken] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -86,7 +87,7 @@ export default function VerifyEmailPage() {
       await fetch(`${apiBaseUrl.replace(/\/+$/u, "")}/api/v1/auth/email-verification/request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: isAuthenticated && user ? user.email : email }),
         cache: "no-store",
       });
     } finally {
@@ -108,11 +109,12 @@ export default function VerifyEmailPage() {
         {state !== "success" ? (
           <form className="mt-5" onSubmit={(event) => void requestNewLink(event)}>
             <label htmlFor="verification-email" className="block text-sm font-semibold text-slate-800">E-mail</label>
-            <input id="verification-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={resendState !== "idle"} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 px-3" />
+            <input id="verification-email" type="email" value={isAuthenticated && user ? user.email : email} onChange={(event) => setEmail(event.target.value)} readOnly={Boolean(isAuthenticated && user)} required disabled={resendState !== "idle"} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 px-3" />
             <button type="submit" disabled={resendState !== "idle"} className="mt-3 min-h-11 rounded-xl border border-blue-700 px-4 py-2 font-semibold text-blue-700 disabled:opacity-60">{resendState === "sending" ? "Enviando..." : "Enviar novo link"}</button>
             {resendState === "sent" ? <p className="mt-3 text-sm text-slate-700">Se houver uma conta não confirmada com este e-mail, enviaremos as instruções.</p> : null}
           </form>
         ) : null}
+        {state !== "success" && isAuthenticated && accessToken && user && !user.emailVerified ? <ChangeUnverifiedEmail accessToken={accessToken} currentEmail={user.email} onUpdated={async () => { const updated = await refreshUser(); setResendState("idle"); return updated; }} /> : null}
         {state !== "success" ? fromProfessionalOnboarding && isAuthenticated ? <ResultLink href="/cadastro/profissional/contatos" label="Voltar à confirmação de contatos" /> : <ResultLink href={loginHref} label={guidance.loginLabel} /> : null}
       </section>
     </main>
