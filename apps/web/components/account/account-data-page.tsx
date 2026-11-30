@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { personalIdentityStatusUrl } from "../../lib/api";
 import { useAuth } from "../auth/auth-provider";
+import { ChangeUnverifiedEmail } from "../auth/change-unverified-email";
 
 type PersonalIdentityStatus =
   | { kind: "loading"; sessionKey: string }
@@ -15,7 +16,7 @@ type PersonalIdentityStatus =
 
 export function AccountDataPage() {
   const router = useRouter();
-  const { accessToken, isAuthenticated, isLoading, user } = useAuth();
+  const { accessToken, isAuthenticated, isLoading, user, refreshUser } = useAuth();
   const [refreshAttempt, setRefreshAttempt] = useState(0);
   const sessionKey = useMemo(
     () => `${user?.id ?? ""}:${accessToken ?? ""}`,
@@ -110,7 +111,7 @@ export function AccountDataPage() {
             </span>
             <div className="min-w-0">
               <h2 id="personal-data-title" className="font-bold text-slate-950">Dados pessoais</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">Nome e e-mail são exibidos somente para consulta neste momento.</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600">Confira seus dados. Você pode corrigir o e-mail enquanto ele estiver pendente de verificação.</p>
             </div>
           </div>
 
@@ -144,6 +145,7 @@ export function AccountDataPage() {
             </div>
           </dl>
 
+          {!user.emailVerified && accessToken ? <ChangeUnverifiedEmail accessToken={accessToken} currentEmail={user.email} onUpdated={refreshUser} fullWidth /> : null}
           <Link href="/conta/telefone" className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-600 px-4 py-2 font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
             <Phone aria-hidden="true" className="size-5" />
             Alterar telefone
