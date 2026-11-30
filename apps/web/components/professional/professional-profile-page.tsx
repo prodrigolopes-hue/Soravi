@@ -20,6 +20,7 @@ import { z } from "../../lib/zod";
 import { useAuth } from "../auth/auth-provider";
 import { ProfessionalAvatar } from "./professional-avatar";
 import { ProfessionalPhotoDialog } from "./professional-photo-dialog";
+import { ProfessionalReminderPreferences } from "./professional-reminder-preferences";
 
 const profileFormSchema = z.object({
   displayName: z.string().trim().min(2, "Informe um nome público com pelo menos 2 caracteres.").max(120, "Use no máximo 120 caracteres."),
@@ -560,6 +561,7 @@ export function ProfessionalProfilePage() {
         </form> : <ProfileView profile={profile} fullName={user?.name ?? ""} onEdit={startEditing} saveMessage={saveMessage} />}
 
         {accessToken && user ? <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshSession} /> : null}
+        {accessToken ? <ProfessionalReminderPreferences accessToken={accessToken} /> : null}
 
         <section className="mt-7 rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-labelledby="registration-summary-title">
           <h2 id="registration-summary-title" className="font-bold text-blue-950">Resumo do cadastro profissional</h2>

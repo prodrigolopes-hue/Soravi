@@ -6,6 +6,7 @@ import { useAuth } from "../../../../components/auth/auth-provider";
 import { canContinueProfessionalRegistrationContacts } from "../../../../components/auth/professional-registration-steps";
 import { ProfessionalContactVerification } from "../../../../components/professional/professional-contact-verification";
 import { ProfessionalCompletionProgress } from "../../../../components/professional/professional-completion-progress";
+import { ProfessionalReminderPreferences } from "../../../../components/professional/professional-reminder-preferences";
 
 export default function ProfessionalRegistrationContactsPage() {
   const { accessToken, isAuthenticated, isLoading, user, refreshUser } = useAuth();
@@ -27,5 +28,6 @@ export default function ProfessionalRegistrationContactsPage() {
     <ProfessionalCompletionProgress user={user} showAction={false} />
     <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshUser} emailVerificationFrom="professional-onboarding" />
     {contactsConfirmed ? <Link href="/profissional/perfil" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 font-semibold text-white">Continuar para meu perfil</Link> : <p role="status" className="mt-6 text-sm text-slate-600">Confirme os dois contatos para continuar para o perfil.</p>}
+    <ProfessionalReminderPreferences accessToken={accessToken} />
   </div></main>;
 }

@@ -4,6 +4,8 @@ import { ConfigService } from "@nestjs/config";
 import { PrismaModule } from "../../database/prisma.module";
 import { AccessTokenModule } from "../auth/access-token.module";
 import { CommunicationPreferencesService } from "./communication-preferences.service";
+import { ProfessionalRegistrationReminderProcessor } from "./professional-registration-reminder.processor";
+import { ProfessionalRegistrationReminderPreferencesController } from "./professional-registration-reminder-preferences.controller";
 import { OutboundNotificationEligibilityService } from "./outbound-notification-eligibility.service";
 import { OutboundNotificationProcessor } from "./outbound-notification.processor";
 import { NotificationsController } from "./notifications.controller";
@@ -15,9 +17,10 @@ import { WHATSAPP_NOTIFICATION_DELIVERY_PORT } from "./whatsapp-notification-del
 
 @Module({
   imports: [PrismaModule, AccessTokenModule],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, ProfessionalRegistrationReminderPreferencesController],
   providers: [
     CommunicationPreferencesService,
+    ProfessionalRegistrationReminderProcessor,
     NotificationsService,
     OutboundNotificationEligibilityService,
     OutboundNotificationProcessor,

@@ -192,6 +192,7 @@ enum NotificationType {
   REVIEW_REMINDER_D1
   REVIEW_REMINDER_D4
   REVIEW_REMINDER_D6
+  PROFESSIONAL_REGISTRATION_REMINDER
 }
 
 enum ReviewReminderType {
@@ -202,6 +203,7 @@ enum ReviewReminderType {
 
 enum CommunicationChannel {
   WHATSAPP
+  EMAIL
 }
 
 enum OutboundNotificationStatus {
@@ -258,6 +260,7 @@ model User {
   notifications                           Notification[]
   communicationPreferences                CommunicationPreference[]
   outboundNotifications                   OutboundNotification[]
+  professionalRegistrationReminders       ProfessionalRegistrationReminder[]
   phoneVerificationChallenges             PhoneVerificationChallenge[]
   reviewReminders                         ReviewReminder[]
   adminActivationAudits                   AdminActivationAudit[]
@@ -1170,6 +1173,24 @@ model CommunicationPreference {
   @@unique([userId, channel, eventType], map: "communication_preferences_user_channel_event_type_key")
   @@index([userId, channel, eventType, enabled], map: "communication_preferences_user_channel_event_enabled_idx")
   @@map("communication_preferences")
+}
+
+model ProfessionalRegistrationReminder {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  milestone         Int
+  status            String   @default("PENDING") @db.VarChar(16)
+  channel           String?  @db.VarChar(16)
+  providerMessageId String?  @map("provider_message_id") @db.VarChar(255)
+  lastErrorCode     String?  @map("last_error_code") @db.VarChar(64)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestone], map: "professional_registration_reminders_user_milestone_key")
+  @@index([status, createdAt], map: "professional_registration_reminders_status_created_idx")
+  @@map("professional_registration_reminders")
 }
 
 model OutboundNotification {
