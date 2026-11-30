@@ -505,6 +505,8 @@ export function ProfessionalProfilePage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="professional-data-title">
             <h2 id="professional-data-title" className="text-xl font-bold text-slate-950">Informações profissionais</h2>
 
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-sm font-semibold text-slate-800">Nome completo cadastrado</p><p className="mt-1 text-slate-950">{user?.name}</p><p className="mt-2 text-sm text-slate-600">Usado para identificação e não pode ser alterado nesta tela. O nome público abaixo pode ser diferente.</p></div>
+
             <Field label="Nome público" htmlFor="displayName" error={errors.displayName?.message} helper="Este é o nome exibido na Soravi.">
               <div className="relative"><UserRound aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" /><input id="displayName" type="text" autoComplete="name" maxLength={120} className={inputClass} aria-invalid={Boolean(errors.displayName)} aria-describedby="displayName-help displayName-error" {...register("displayName", { onChange: () => setSaveMessage(null) })} /></div>
             </Field>
@@ -555,7 +557,7 @@ export function ProfessionalProfilePage() {
               {isSaving ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> : <Save aria-hidden="true" className="size-5" />}{isSaving ? "Salvando..." : "Salvar alterações"}
             </button>
           </div>
-        </form> : <ProfileView profile={profile} onEdit={startEditing} saveMessage={saveMessage} />}
+        </form> : <ProfileView profile={profile} fullName={user?.name ?? ""} onEdit={startEditing} saveMessage={saveMessage} />}
 
         {accessToken && user ? <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshSession} /> : null}
 
@@ -601,14 +603,15 @@ function Field({ label, htmlFor, helper, error, children }: { label: string; htm
   return <div className="mt-5"><label htmlFor={htmlFor} className="block text-sm font-semibold text-slate-800">{label}</label>{children}<p id={`${htmlFor}-help`} className="mt-2 text-sm leading-6 text-slate-600">{helper}</p>{error ? <p id={`${htmlFor}-error`} role="alert" className="mt-2 text-sm font-medium text-red-700">{error}</p> : null}</div>;
 }
 
-function ProfileView({ profile, onEdit, saveMessage }: { profile: ProfessionalProfile; onEdit: () => void; saveMessage: string | null }) {
+function ProfileView({ profile, fullName, onEdit, saveMessage }: { profile: ProfessionalProfile; fullName: string; onEdit: () => void; saveMessage: string | null }) {
   return <div className="mt-6 space-y-6">
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="professional-data-title">
       <div className="flex items-start justify-between gap-4">
-        <div><h2 id="professional-data-title" className="text-xl font-bold text-slate-950">Informações profissionais</h2><p className="mt-2 text-sm leading-6 text-slate-600">Confira como suas informações aparecem na Soravi.</p></div>
+        <div><h2 id="professional-data-title" className="text-xl font-bold text-slate-950">Informações profissionais</h2><p className="mt-2 text-sm leading-6 text-slate-600">Confira seu nome cadastrado e as informações do seu perfil profissional.</p></div>
         <UserRound aria-hidden="true" className="size-6 shrink-0 text-blue-700" />
       </div>
       <dl className="mt-6 space-y-5">
+        <ProfileValue label="Nome completo cadastrado — não editável" value={fullName} />
         <ProfileValue label="Nome público" value={profile.displayName} />
         <ProfileValue label="Título profissional" value={profile.professionalTitle} />
         <ProfileValue label="Área de atendimento" value={profile.serviceArea} />
