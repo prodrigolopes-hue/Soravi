@@ -16,6 +16,8 @@ import { normalizeBrazilianPhoneToE164 } from "../../common/phone/brazilian-phon
 import { PrismaService } from "../../database/prisma.service";
 import {
   LegalDocumentType,
+  CommunicationChannel,
+  NotificationType,
   Prisma,
   Role,
   UserStatus,
@@ -201,6 +203,14 @@ export class AuthService {
               id: true,
             },
           });
+
+          const choices = [
+            { channel: CommunicationChannel.WHATSAPP, enabled: input.whatsappCommunications },
+            { channel: CommunicationChannel.EMAIL, enabled: input.emailCommunications },
+          ];
+          const eventTypes = [NotificationType.OPPORTUNITY_CREATED, NotificationType.PROPOSAL_CREATED, NotificationType.PROFESSIONAL_REGISTRATION_REMINDER];
+          const preferences = choices.flatMap(({ channel, enabled }) => enabled === undefined ? [] : eventTypes.map((eventType) => ({ userId: user.id, channel, eventType, enabled, consentVersion: "communications-registration-v1", consentPurpose: "Comunicações sobre conta, solicitações, oportunidades e propostas", consentSource: "registration", optedInAt: enabled ? new Date() : null, optedOutAt: null })));
+          if (preferences.length > 0) await transaction.communicationPreference.createMany({ data: preferences });
 
           if (input.initialRole === Role.CUSTOMER) {
             await transaction.customerProfile.create({

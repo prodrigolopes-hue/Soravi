@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -60,6 +60,7 @@ interface TransactionClientMock {
   professionalCategory: {
     createMany: jest.Mock;
   };
+  communicationPreference: { createMany: jest.Mock };
 }
 
 describe("AuthService", () => {
@@ -213,6 +214,7 @@ describe("AuthService", () => {
       professionalCategory: {
         createMany: jest.fn(),
       },
+      communicationPreference: { createMany: jest.fn() },
     };
 
     authService = new AuthService(
@@ -231,6 +233,18 @@ describe("AuthService", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.clearAllMocks();
+  });
+
+  it("registra escolhas de comunicação por canal durante o cadastro", async () => {
+    const input = { ...createRegistrationInput(Role.CUSTOMER), whatsappCommunications: true, emailCommunications: false };
+    prismaMock.user.findFirst.mockResolvedValue(null);
+    transactionClientMock.user.create.mockResolvedValue({ id: userId });
+    transactionClientMock.customerProfile.create.mockResolvedValue({ id: customerProfileId, userId });
+    usersServiceMock.findSafeById.mockResolvedValue(createCustomerResponse());
+    await authService.register(input);
+    const data = transactionClientMock.communicationPreference.createMany.mock.calls[0][0].data as Array<{ channel: string; eventType: string; enabled: boolean; optedInAt: Date | null }>;
+    expect(data).toHaveLength(6);
+    expect(data).toEqual(expect.arrayContaining([expect.objectContaining({ channel: "WHATSAPP", eventType: "PROFESSIONAL_REGISTRATION_REMINDER", enabled: true, optedInAt: expect.any(Date) }), expect.objectContaining({ channel: "EMAIL", eventType: "PROFESSIONAL_REGISTRATION_REMINDER", enabled: false, optedInAt: null })]));
   });
 
   it("deve cadastrar um cliente dentro de uma transação", async () => {

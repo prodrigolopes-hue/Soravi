@@ -30,6 +30,14 @@ type InitialRegistrationRole =
   (typeof INITIAL_REGISTRATION_ROLES)[number];
 
 export class RegisterUserDto {
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  whatsappCommunications?: boolean;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  emailCommunications?: boolean;
+
   @ValidateIf((object: RegisterUserDto) => object.initialRole === Role.PROFESSIONAL || object.cpf !== undefined)
   @IsString()
   @MaxLength(14)

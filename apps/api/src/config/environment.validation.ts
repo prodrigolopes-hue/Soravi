@@ -87,6 +87,14 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES?: string;
+
+  @IsString()
+  @IsOptional()
+  REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT?: string;
+
+  @IsString()
+  @IsOptional()
   META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME?: string;
   @IsIn(environmentNames)
   @IsOptional()

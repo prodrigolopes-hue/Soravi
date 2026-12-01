@@ -68,8 +68,17 @@ export class ProfessionalRegistrationReminderProcessor implements OnApplicationB
     return pref?.enabled !== false && this.allowed(user.emailNormalized, "REGISTRATION_REMINDERS_TEST_EMAILS") && Boolean(this.config.get<string>("RESEND_API_KEY") && this.config.get<string>("PASSWORD_RESET_EMAIL_FROM")) && this.hasValidFrontendUrl();
   }
   private hasValidFrontendUrl(): boolean { try { return new URL(this.config.getOrThrow<string>("FRONTEND_PUBLIC_URL")).protocol === "https:"; } catch { return false; } }
+  private whatsappAuthorization(user: Candidate): "USER_OPT_IN" | "LEGACY_EXCEPTION" | null {
+    const preference = user.communicationPreferences.find((p) => p.channel === CommunicationChannel.WHATSAPP);
+    if (preference) return preference.enabled ? "USER_OPT_IN" : null;
+    const cutoffText = this.config.get<string>("REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT", "") ?? "";
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u.test(cutoffText)) return null;
+    const cutoff = new Date(cutoffText);
+    const legacyPhones = (this.config.get<string>("REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES", "") ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+    return user.phoneNormalized && Number.isFinite(cutoff.getTime()) && cutoff <= new Date() && user.createdAt < cutoff && legacyPhones.includes(user.phoneNormalized) ? "LEGACY_EXCEPTION" : null;
+  }
   private whatsappAllowed(user: Candidate): boolean {
-    return Boolean(user.phoneVerifiedAt && user.phoneNormalized && user.communicationPreferences.some((p) => p.channel === CommunicationChannel.WHATSAPP && p.enabled) && this.allowed(user.phoneNormalized, "REGISTRATION_REMINDERS_TEST_PHONES") && this.config.get<string>("META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_GRAPH_API_VERSION"));
+    return Boolean(user.phoneVerifiedAt && user.phoneNormalized && this.whatsappAuthorization(user) && this.allowed(user.phoneNormalized, "REGISTRATION_REMINDERS_TEST_PHONES") && this.config.get<string>("META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_GRAPH_API_VERSION"));
   }
   private hasAllowedDestination(user: Candidate): boolean { return this.whatsappAllowed(user) || this.emailAllowed(user); }
 
@@ -87,6 +96,9 @@ export class ProfessionalRegistrationReminderProcessor implements OnApplicationB
       }
       let result: { channel: "WHATSAPP" | "EMAIL"; id: string };
       if (this.whatsappAllowed(fresh)) {
+        const authorization = this.whatsappAuthorization(fresh);
+        const recorded = await this.prisma.professionalRegistrationReminder.updateMany({ where: { id: item.id, status: "PROCESSING" }, data: { whatsappAuthorization: authorization } });
+        if (recorded.count !== 1) return;
         const sent = await this.sendWhatsApp(fresh.phoneNormalized!);
         if (sent.kind === "accepted") result = { channel: "WHATSAPP", id: sent.id };
         else if (sent.kind === "rejected" && this.emailAllowed(fresh)) result = { channel: "EMAIL", id: await this.sendEmail(fresh.email) };

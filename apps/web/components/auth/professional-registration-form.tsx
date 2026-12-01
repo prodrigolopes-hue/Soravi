@@ -126,6 +126,8 @@ const professionalRegistrationSchema = z
         }
       }),
     passwordConfirmation: z.string().min(1, "Confirme sua senha."),
+    whatsappCommunications: z.boolean(),
+    emailCommunications: z.boolean(),
     acceptedTerms: z.boolean().refine((value) => value, {
       message: "Você precisa aceitar os Termos de Uso.",
     }),
@@ -223,6 +225,8 @@ export function ProfessionalRegistrationForm() {
       categories: [],
       password: "",
       passwordConfirmation: "",
+      whatsappCommunications: false,
+      emailCommunications: false,
       acceptedTerms: false,
       acceptedPrivacyPolicy: false,
       confirmedAgeAtLeast18: false,
@@ -346,6 +350,8 @@ export function ProfessionalRegistrationForm() {
             acceptedTermsVersion: LEGAL_DOCUMENT_VERSIONS.terms,
             acceptedPrivacyPolicyVersion:
               LEGAL_DOCUMENT_VERSIONS.privacyPolicy,
+            whatsappCommunications: data.whatsappCommunications,
+            emailCommunications: data.emailCommunications,
             acceptedTerms: data.acceptedTerms,
             acceptedPrivacyPolicy: data.acceptedPrivacyPolicy,
             confirmedAgeAtLeast18: data.confirmedAgeAtLeast18,
@@ -967,6 +973,14 @@ export function ProfessionalRegistrationForm() {
           </p>
         ) : null}
       </div>
+
+      <fieldset className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <legend className="px-1 text-sm font-semibold text-slate-900">Comunicações da Soravi (opcional)</legend>
+        <p className="text-sm leading-6 text-slate-600">Escolha como deseja receber mensagens sobre sua conta, solicitações, propostas e oportunidades.</p>
+        <label className="mt-3 flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" className="mt-1 size-4" {...register("whatsappCommunications")} />Aceito receber comunicações pelo WhatsApp.</label>
+        <label className="mt-3 flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" className="mt-1 size-4" {...register("emailCommunications")} />Aceito receber comunicações por e-mail.</label>
+        <p className="mt-3 text-xs leading-5 text-slate-600">Mensagens necessárias para acesso e segurança, como códigos e confirmação de e-mail, continuam sendo enviadas.</p>
+      </fieldset>
 
       <div>
         <label className="flex items-start gap-3">

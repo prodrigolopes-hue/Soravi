@@ -6,6 +6,7 @@ import { AccessTokenModule } from "../auth/access-token.module";
 import { CommunicationPreferencesService } from "./communication-preferences.service";
 import { ProfessionalRegistrationReminderProcessor } from "./professional-registration-reminder.processor";
 import { ProfessionalRegistrationReminderPreferencesController } from "./professional-registration-reminder-preferences.controller";
+import { CommunicationChannelPreferencesController } from "./communication-channel-preferences.controller";
 import { OutboundNotificationEligibilityService } from "./outbound-notification-eligibility.service";
 import { OutboundNotificationProcessor } from "./outbound-notification.processor";
 import { NotificationsController } from "./notifications.controller";
@@ -17,7 +18,7 @@ import { WHATSAPP_NOTIFICATION_DELIVERY_PORT } from "./whatsapp-notification-del
 
 @Module({
   imports: [PrismaModule, AccessTokenModule],
-  controllers: [NotificationsController, ProfessionalRegistrationReminderPreferencesController],
+  controllers: [NotificationsController, ProfessionalRegistrationReminderPreferencesController, CommunicationChannelPreferencesController],
   providers: [
     CommunicationPreferencesService,
     ProfessionalRegistrationReminderProcessor,

@@ -1181,6 +1181,7 @@ model ProfessionalRegistrationReminder {
   milestone         Int
   status            String   @default("PENDING") @db.VarChar(16)
   channel           String?  @db.VarChar(16)
+  whatsappAuthorization String? @map("whatsapp_authorization") @db.VarChar(24)
   providerMessageId String?  @map("provider_message_id") @db.VarChar(255)
   lastErrorCode     String?  @map("last_error_code") @db.VarChar(64)
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

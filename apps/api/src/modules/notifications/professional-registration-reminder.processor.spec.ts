@@ -10,7 +10,7 @@ describe("envio de lembretes de cadastro", () => {
   const configValues: Record<string, string> = { REGISTRATION_REMINDERS_ENABLED: "true", REGISTRATION_REMINDERS_TEST_EMAILS: "test@example.com", REGISTRATION_REMINDERS_TEST_PHONES: "+5521999999999", FRONTEND_PUBLIC_URL: "https://staging.example.com", RESEND_API_KEY: "test", PASSWORD_RESET_EMAIL_FROM: "test@example.com", META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME: "reminder_test", META_WHATSAPP_NOTIFICATION_GRAPH_API_VERSION: "v1.0", META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID: "id", META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN: "token" };
   const config = { get: jest.fn((key: string, fallback?: string) => configValues[key] ?? fallback), getOrThrow: jest.fn((key: string) => { if (!configValues[key]) throw new Error("missing"); return configValues[key]; }) };
   const processor = new ProfessionalRegistrationReminderProcessor(db as never, config as never);
-  beforeEach(() => { jest.clearAllMocks(); configValues.REGISTRATION_REMINDERS_ENABLED = "true"; db.user.findMany.mockResolvedValue([user]); db.user.findUnique.mockResolvedValue(user); db.professionalRegistrationReminder.createMany.mockResolvedValue({ count: 1 }); db.professionalRegistrationReminder.findMany.mockResolvedValue([{ id: "reminder", userId: "user", milestone: 7 }]); db.professionalRegistrationReminder.updateMany.mockResolvedValue({ count: 1 }); db.professionalRegistrationReminder.update.mockResolvedValue({}); sendEmail.mockResolvedValue({ data: { id: "mail-id" }, error: null }); });
+  beforeEach(() => { jest.clearAllMocks(); configValues.REGISTRATION_REMINDERS_ENABLED = "true"; delete configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES; delete configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT; db.user.findMany.mockResolvedValue([user]); db.user.findUnique.mockResolvedValue(user); db.professionalRegistrationReminder.createMany.mockResolvedValue({ count: 1 }); db.professionalRegistrationReminder.findMany.mockResolvedValue([{ id: "reminder", userId: "user", milestone: 7 }]); db.professionalRegistrationReminder.updateMany.mockResolvedValue({ count: 1 }); db.professionalRegistrationReminder.update.mockResolvedValue({}); sendEmail.mockResolvedValue({ data: { id: "mail-id" }, error: null }); });
   afterEach(() => jest.restoreAllMocks());
 
   it("não envia quando a funcionalidade está desligada", async () => {
@@ -33,6 +33,34 @@ describe("envio de lembretes de cadastro", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "test@example.com", text: expect.stringContaining("https://staging.example.com/entrar") }));
     expect(db.professionalRegistrationReminder.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ channel: "EMAIL" }) }));
+  });
+  it("identifica exceção para número antigo escolhido sem registrar consentimento", async () => {
+    configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
+    configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2025-01-01T00:00:00Z";
+    const legacy = { ...user, communicationPreferences: [] };
+    db.user.findMany.mockResolvedValue([legacy]); db.user.findUnique.mockResolvedValue(legacy);
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, json: async () => ({ messages: [{ id: "wa-id" }] }) } as Response);
+    await processor.run();
+    expect(db.professionalRegistrationReminder.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { whatsappAuthorization: "LEGACY_EXCEPTION" } }));
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+  it("não aplica exceção a quem recusou WhatsApp", async () => {
+    configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
+    configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2025-01-01T00:00:00Z";
+    const optedOut = { ...user, communicationPreferences: [{ channel: CommunicationChannel.WHATSAPP, enabled: false }] };
+    db.user.findMany.mockResolvedValue([optedOut]); db.user.findUnique.mockResolvedValue(optedOut);
+    const fetchSpy = jest.spyOn(global, "fetch");
+    await processor.run();
+    expect(fetchSpy).not.toHaveBeenCalled(); expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+  it("não aplica exceção a contas criadas depois do marco configurado", async () => {
+    configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
+    configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2019-01-01T00:00:00Z";
+    const newer = { ...user, communicationPreferences: [] };
+    db.user.findMany.mockResolvedValue([newer]); db.user.findUnique.mockResolvedValue(newer);
+    const fetchSpy = jest.spyOn(global, "fetch");
+    await processor.run();
+    expect(fetchSpy).not.toHaveBeenCalled(); expect(sendEmail).toHaveBeenCalledTimes(1);
   });
   it("usa e-mail quando o WhatsApp rejeita definitivamente a mensagem", async () => {
     jest.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 400 } as Response);
