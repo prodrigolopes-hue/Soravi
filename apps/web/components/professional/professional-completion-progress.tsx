@@ -10,9 +10,9 @@ export function ProfessionalCompletionProgress({ user, showAction = true }: { us
   if (!progress.next) return null;
   const steps = [
     { label: "Conta criada", done: true, detail: "Concluída" },
-    { label: "Envie documento e selfie", done: progress.documents, detail: progress.documents ? "Enviados ou identidade confirmada" : "Você pode enviar agora ou depois", href: "/cadastro/profissional/identidade", action: "Enviar documento e selfie" },
-    { label: "Confirme e-mail e telefone", done: progress.contacts, detail: progress.contacts ? "Contatos confirmados" : "Ambos são necessários para enviar o perfil", href: "/cadastro/profissional/contatos", action: "Confirmar contatos" },
-    { label: "Envie seu perfil para análise", done: progress.submitted, detail: user.professionalProfile?.verificationStatus === "REJECTED" ? "Revise e reenvie seu perfil" : progress.submitted ? "Enviado" : "Acompanhe o resultado no perfil", href: progress.contacts ? "/profissional/perfil#verification-status-title" : "/cadastro/profissional/contatos", action: progress.contacts ? "Acessar meu perfil" : "Confirmar contatos primeiro" },
+    { label: "Envie documento e selfie", done: progress.documents, detail: progress.documents ? "Enviados ou identidade confirmada" : "Você pode enviar agora ou depois", href: "/cadastro/profissional/identidade#personal-identity-title", action: "Enviar documento e selfie" },
+    { label: "Confirme e-mail e telefone", done: progress.contacts, detail: progress.contacts ? "Contatos confirmados" : "Ambos são necessários para enviar o perfil", href: "/cadastro/profissional/contatos#contact-verification-title", action: "Confirmar contatos" },
+    { label: "Envie seu perfil para análise", done: progress.submitted, detail: user.professionalProfile?.verificationStatus === "REJECTED" ? "Revise e reenvie seu perfil" : progress.submitted ? "Enviado" : "Acompanhe o resultado no perfil", href: progress.contacts ? "/profissional/perfil#verification-status-title" : "/cadastro/profissional/contatos#contact-verification-title", action: progress.contacts ? "Acessar meu perfil" : "Confirmar contatos primeiro" },
   ];
   return <section className="mt-6 rounded-2xl border border-blue-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="completion-title">
     <h2 id="completion-title" className="text-xl font-bold text-slate-950">Complete seu cadastro profissional</h2>
