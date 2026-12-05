@@ -69,6 +69,33 @@ const CPF_PROTECTION_CONFIGURATION_ERROR =
   "Variáveis de ambiente inválidas: configuração de proteção de CPF inválida.";
 
 class EnvironmentVariables {
+  @IsIn(["true", "false"])
+  @IsOptional()
+  REGISTRATION_REMINDERS_ENABLED = "false";
+
+  @IsIn(["true", "false"])
+  @IsOptional()
+  REGISTRATION_REMINDERS_ALLOW_ALL = "false";
+
+  @IsString()
+  @IsOptional()
+  REGISTRATION_REMINDERS_TEST_EMAILS?: string;
+
+  @IsString()
+  @IsOptional()
+  REGISTRATION_REMINDERS_TEST_PHONES?: string;
+
+  @IsString()
+  @IsOptional()
+  REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES?: string;
+
+  @IsString()
+  @IsOptional()
+  REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT?: string;
+
+  @IsString()
+  @IsOptional()
+  META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME?: string;
   @IsIn(environmentNames)
   @IsOptional()
   NODE_ENV: EnvironmentName = "development";

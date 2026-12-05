@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { personalIdentityStatusUrl } from "../../lib/api";
 import { useAuth } from "../auth/auth-provider";
 import { ChangeUnverifiedEmail } from "../auth/change-unverified-email";
+import { CommunicationChannelPreferences } from "./communication-channel-preferences";
 
 type PersonalIdentityStatus =
   | { kind: "loading"; sessionKey: string }
@@ -151,6 +152,7 @@ export function AccountDataPage() {
             Alterar telefone
           </Link>
         </section>
+        {accessToken ? <CommunicationChannelPreferences accessToken={accessToken} /> : null}
       </div>
     </main>
   );
