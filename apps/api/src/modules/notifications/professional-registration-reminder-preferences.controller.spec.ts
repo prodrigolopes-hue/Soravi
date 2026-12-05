@@ -16,7 +16,7 @@ describe("preferências de lembretes profissionais", () => {
   });
   it("não habilita WhatsApp sem escolha explícita", async () => {
     preference.findMany.mockResolvedValue([]);
-    await expect(controller.get(user)).resolves.toEqual({ whatsapp: false, email: true });
+    await expect(controller.get(user)).resolves.toEqual({ whatsapp: false, email: false });
   });
   it("salva opções separadas para o usuário autenticado", async () => {
     preference.findUnique.mockResolvedValue(null);
