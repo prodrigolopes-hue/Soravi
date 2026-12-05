@@ -6,7 +6,7 @@ const sendEmail = jest.fn();
 jest.mock("resend", () => ({ Resend: jest.fn().mockImplementation(() => ({ emails: { send: (...args: unknown[]) => sendEmail(...args) } })) }));
 
 describe("envio de lembretes de cadastro", () => {
-  const user = { id: "user", createdAt: new Date("2020-01-01"), status: UserStatus.ACTIVE, deletedAt: null, email: "test@example.com", emailNormalized: "test@example.com", emailVerifiedAt: null, phoneNormalized: "+5521999999999", phoneVerifiedAt: new Date(), personalIdentity: null, roles: [{ role: Role.PROFESSIONAL }], legalAcceptances: [{ id: "terms" }], communicationPreferences: [{ channel: CommunicationChannel.WHATSAPP, enabled: true }], professionalProfile: { deletedAt: null, verificationStatus: "NOT_STARTED", identityVerificationAttempts: [] } };
+  const user = { id: "user", createdAt: new Date("2020-01-01"), status: UserStatus.ACTIVE, deletedAt: null, email: "test@example.com", emailNormalized: "test@example.com", emailVerifiedAt: null, phoneNormalized: "+5521999999999", phoneVerifiedAt: new Date(), personalIdentity: null, roles: [{ role: Role.PROFESSIONAL }], legalAcceptances: [{ id: "terms" }], communicationPreferences: [{ channel: CommunicationChannel.WHATSAPP, enabled: true }, { channel: CommunicationChannel.EMAIL, enabled: true }], professionalProfile: { deletedAt: null, verificationStatus: "NOT_STARTED", identityVerificationAttempts: [] } };
   const db = { user: { findMany: jest.fn(), findUnique: jest.fn() }, professionalRegistrationReminder: { createMany: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), update: jest.fn() } };
   const configValues: Record<string, string> = { REGISTRATION_REMINDERS_ENABLED: "true", REGISTRATION_REMINDERS_TEST_EMAILS: "test@example.com", REGISTRATION_REMINDERS_TEST_PHONES: "+5521999999999", FRONTEND_PUBLIC_URL: "https://staging.example.com", RESEND_API_KEY: "test", PASSWORD_RESET_EMAIL_FROM: "test@example.com", META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME: "reminder_test", META_WHATSAPP_NOTIFICATION_GRAPH_API_VERSION: "v1.0", META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID: "id", META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN: "token" };
   const config = { get: jest.fn((key: string, fallback?: string) => configValues[key] ?? fallback), getOrThrow: jest.fn((key: string) => { if (!configValues[key]) throw new Error("missing"); return configValues[key]; }) };
@@ -35,7 +35,8 @@ describe("envio de lembretes de cadastro", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
   it("usa e-mail quando não há autorização para WhatsApp", async () => {
-    db.user.findMany.mockResolvedValue([{ ...user, communicationPreferences: [] }]); db.user.findUnique.mockResolvedValue({ ...user, communicationPreferences: [] });
+    const emailOnly = { ...user, communicationPreferences: [{ channel: CommunicationChannel.EMAIL, enabled: true }] };
+    db.user.findMany.mockResolvedValue([emailOnly]); db.user.findUnique.mockResolvedValue(emailOnly);
     const fetchSpy = jest.spyOn(global, "fetch");
     await processor.run();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -43,20 +44,20 @@ describe("envio de lembretes de cadastro", () => {
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "test@example.com", text: expect.stringContaining("https://staging.example.com/entrar") }));
     expect(db.professionalRegistrationReminder.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ channel: "EMAIL" }) }));
   });
-  it("identifica exceção para número antigo escolhido sem registrar consentimento", async () => {
+  it("não envia a conta antiga sem aceite mesmo quando está na lista de exceção", async () => {
     configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
     configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2025-01-01T00:00:00Z";
     const legacy = { ...user, communicationPreferences: [] };
     db.user.findMany.mockResolvedValue([legacy]); db.user.findUnique.mockResolvedValue(legacy);
-    jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, json: async () => ({ messages: [{ id: "wa-id" }] }) } as Response);
+    const fetchSpy = jest.spyOn(global, "fetch");
     await processor.run();
-    expect(db.professionalRegistrationReminder.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { whatsappAuthorization: "LEGACY_EXCEPTION" } }));
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });
   it("não aplica exceção a quem recusou WhatsApp", async () => {
     configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
     configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2025-01-01T00:00:00Z";
-    const optedOut = { ...user, communicationPreferences: [{ channel: CommunicationChannel.WHATSAPP, enabled: false }] };
+    const optedOut = { ...user, communicationPreferences: [{ channel: CommunicationChannel.WHATSAPP, enabled: false }, { channel: CommunicationChannel.EMAIL, enabled: true }] };
     db.user.findMany.mockResolvedValue([optedOut]); db.user.findUnique.mockResolvedValue(optedOut);
     const fetchSpy = jest.spyOn(global, "fetch");
     await processor.run();
@@ -65,7 +66,7 @@ describe("envio de lembretes de cadastro", () => {
   it("não aplica exceção a contas criadas depois do marco configurado", async () => {
     configValues.REGISTRATION_REMINDERS_LEGACY_WHATSAPP_PHONES = "+5521999999999";
     configValues.REGISTRATION_REMINDERS_LEGACY_CUTOFF_AT = "2019-01-01T00:00:00Z";
-    const newer = { ...user, communicationPreferences: [] };
+    const newer = { ...user, communicationPreferences: [{ channel: CommunicationChannel.EMAIL, enabled: true }] };
     db.user.findMany.mockResolvedValue([newer]); db.user.findUnique.mockResolvedValue(newer);
     const fetchSpy = jest.spyOn(global, "fetch");
     await processor.run();
