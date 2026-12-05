@@ -21,7 +21,7 @@ export class CommunicationChannelPreferencesController {
   async get(@CurrentUser() user: AuthenticatedUser) {
     const rows = await this.prisma.communicationPreference.findMany({ where: { userId: user.id, eventType: { in: [...EVENTS] } }, select: { channel: true, eventType: true, enabled: true } });
     const getChannel = (channel: CommunicationChannel) => {
-      const values = EVENTS.map((eventType) => rows.find((p) => p.channel === channel && p.eventType === eventType)?.enabled ?? (channel === CommunicationChannel.EMAIL && eventType === NotificationType.PROFESSIONAL_REGISTRATION_REMINDER));
+      const values = EVENTS.map((eventType) => rows.find((p) => p.channel === channel && p.eventType === eventType)?.enabled ?? false);
       return values.every(Boolean) ? "enabled" : values.every((value) => !value) ? "disabled" : "mixed";
     };
     return { whatsapp: getChannel(CommunicationChannel.WHATSAPP), email: getChannel(CommunicationChannel.EMAIL) };

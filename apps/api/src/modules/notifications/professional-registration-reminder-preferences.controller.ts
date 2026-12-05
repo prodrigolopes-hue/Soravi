@@ -20,7 +20,7 @@ export class ProfessionalRegistrationReminderPreferencesController {
   @Get()
   async get(@CurrentUser() user: AuthenticatedUser) {
     const rows = await this.prisma.communicationPreference.findMany({ where: { userId: user.id, eventType: NotificationType.PROFESSIONAL_REGISTRATION_REMINDER }, select: { channel: true, enabled: true } });
-    return { whatsapp: rows.find((p) => p.channel === CommunicationChannel.WHATSAPP)?.enabled ?? false, email: rows.find((p) => p.channel === CommunicationChannel.EMAIL)?.enabled ?? true };
+    return { whatsapp: rows.find((p) => p.channel === CommunicationChannel.WHATSAPP)?.enabled ?? false, email: rows.find((p) => p.channel === CommunicationChannel.EMAIL)?.enabled ?? false };
   }
   @Patch()
   async update(@CurrentUser() user: AuthenticatedUser, @Body() input: ReminderPreferencesDto) {

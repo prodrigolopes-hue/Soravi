@@ -16,7 +16,7 @@ describe("preferências gerais por canal", () => {
   });
   it("indica preferências diferentes sem sobrescrevê-las", async () => {
     preference.findMany.mockResolvedValue([{ channel: CommunicationChannel.WHATSAPP, eventType: NotificationType.OPPORTUNITY_CREATED, enabled: true }]);
-    await expect(controller.get(user)).resolves.toEqual({ whatsapp: "mixed", email: "mixed" });
+    await expect(controller.get(user)).resolves.toEqual({ whatsapp: "mixed", email: "disabled" });
     expect(preference.upsert).not.toHaveBeenCalled();
   });
   it("desativa todos os tipos somente do canal escolhido", async () => {
