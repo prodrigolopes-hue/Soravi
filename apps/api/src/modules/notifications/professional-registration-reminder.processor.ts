@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } fro
 import { ConfigService } from "@nestjs/config";
 import { Resend } from "resend";
 import { PrismaService } from "../../database/prisma.service";
-import { CommunicationChannel, NotificationType, Prisma, Role, UserStatus } from "../../generated/prisma/client";
+import { CommunicationChannel, LegalDocumentType, NotificationType, Prisma, Role, UserStatus } from "../../generated/prisma/client";
 import { dueRegistrationReminder, registrationReminderAction, type RegistrationReminderFacts } from "./professional-registration-reminder-policy";
 
 const INTERVAL_MS = 5 * 60 * 1000;
@@ -12,6 +12,7 @@ const remindSelect = {
   id: true, createdAt: true, status: true, deletedAt: true, email: true, emailNormalized: true, emailVerifiedAt: true, phoneNormalized: true, phoneVerifiedAt: true,
   personalIdentity: { select: { id: true } },
   roles: { select: { role: true } },
+  legalAcceptances: { where: { documentType: LegalDocumentType.TERMS_OF_USE }, select: { id: true }, take: 1 },
   communicationPreferences: { where: { eventType: NotificationType.PROFESSIONAL_REGISTRATION_REMINDER }, select: { channel: true, enabled: true } },
   professionalProfile: { select: { deletedAt: true, verificationStatus: true, identityVerificationAttempts: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { status: true, result: true, requiresSelfie: true, evidenceReferences: { where: { supersededAt: null }, select: { kind: true } } } } } },
 } satisfies Prisma.UserSelect;
@@ -80,7 +81,7 @@ export class ProfessionalRegistrationReminderProcessor implements OnApplicationB
   private whatsappAllowed(user: Candidate): boolean {
     return Boolean(user.phoneVerifiedAt && user.phoneNormalized && this.whatsappAuthorization(user) && this.allowed(user.phoneNormalized, "REGISTRATION_REMINDERS_TEST_PHONES") && this.config.get<string>("META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID") && this.config.get<string>("META_WHATSAPP_NOTIFICATION_GRAPH_API_VERSION"));
   }
-  private hasAllowedDestination(user: Candidate): boolean { return this.whatsappAllowed(user) || this.emailAllowed(user); }
+  private hasAllowedDestination(user: Candidate): boolean { return user.legalAcceptances.length > 0 && (this.whatsappAllowed(user) || this.emailAllowed(user)); }
 
   private async deliver(item: { id: string; userId: string; milestone: number }): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: item.userId }, select: remindSelect });
