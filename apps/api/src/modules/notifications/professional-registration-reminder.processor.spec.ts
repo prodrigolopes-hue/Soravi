@@ -1,4 +1,5 @@
 import { CommunicationChannel, Role, UserStatus } from "../../generated/prisma/client";
+import { Logger } from "@nestjs/common";
 import { ProfessionalRegistrationReminderProcessor } from "./professional-registration-reminder.processor";
 
 const sendEmail = jest.fn();
@@ -67,6 +68,13 @@ describe("envio de lembretes de cadastro", () => {
     await processor.run();
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(db.professionalRegistrationReminder.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ channel: "EMAIL" }) }));
+  });
+  it("registra somente os códigos numéricos da rejeição da Meta", async () => {
+    const log = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: { code: 132001, error_subcode: 7, message: "dados privados" } }) } as Response);
+    await processor.run();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("HTTP 400, código 132001, subcódigo 7"));
+    expect(JSON.stringify(log.mock.calls)).not.toContain("dados privados");
   });
   it("respeita a recusa de e-mail e não usa telefone não verificado", async () => {
     const optedOut = { ...user, phoneVerifiedAt: null, communicationPreferences: [{ channel: CommunicationChannel.EMAIL, enabled: false }, { channel: CommunicationChannel.WHATSAPP, enabled: true }] };

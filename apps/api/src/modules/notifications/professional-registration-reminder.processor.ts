@@ -128,7 +128,15 @@ export class ProfessionalRegistrationReminderProcessor implements OnApplicationB
       const phoneId = this.config.getOrThrow<string>("META_WHATSAPP_NOTIFICATION_PHONE_NUMBER_ID");
       const endpoint = `https://graph.facebook.com/${encodeURIComponent(version)}/${encodeURIComponent(phoneId)}/messages`;
       const response = await fetch(endpoint, { method: "POST", headers: { Authorization: `Bearer ${this.config.getOrThrow<string>("META_WHATSAPP_NOTIFICATION_ACCESS_TOKEN")}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/^\+/u, ""), type: "template", template: { name: this.config.getOrThrow<string>("META_WHATSAPP_REGISTRATION_REMINDER_TEMPLATE_NAME"), language: { code: "pt_BR" } } }), signal: AbortSignal.timeout(5000) });
-      if (!response.ok) return { kind: response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429 ? "rejected" : "uncertain" };
+      if (!response.ok) {
+        // Only numeric Meta error codes are logged; the response may contain personal data.
+        const payload: unknown = typeof response.json === "function" ? await response.json().catch(() => null) : null;
+        const error = (payload as { error?: { code?: unknown; error_subcode?: unknown } } | null)?.error;
+        const code = Number.isSafeInteger(error?.code) ? String(error?.code) : "indisponível";
+        const subcode = Number.isSafeInteger(error?.error_subcode) ? String(error?.error_subcode) : "indisponível";
+        this.logger.warn(`WhatsApp recusou ou não confirmou solicitação: HTTP ${response.status}, código ${code}, subcódigo ${subcode}.`);
+        return { kind: response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429 ? "rejected" : "uncertain" };
+      }
       const payload: unknown = await response.json();
       const id = (payload as { messages?: Array<{ id?: unknown }> })?.messages?.[0]?.id;
       return typeof id === "string" && id ? { kind: "accepted", id } : { kind: "uncertain" };
