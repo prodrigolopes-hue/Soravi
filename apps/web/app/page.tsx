@@ -6,9 +6,10 @@ import { ProfessionalCta } from "../components/home/professional-cta";
 import { ServiceCategories } from "../components/home/service-categories";
 
 export const metadata: Metadata = {
-  title: "Soravi | Soluções para serviços",
+  title: "Soravi | Encontre profissionais de serviços em Niterói e região",
   description:
-    "Descreva o que precisa, publique sua solicitação e receba propostas de profissionais na Soravi.",
+    "Encontre profissionais de serviços em Niterói e região. Descreva o que precisa, publique sua solicitação e receba propostas pela Soravi.",
+  alternates: { canonical: "https://www.soravi.com.br/" },
 };
 
 export default function HomePage() {
