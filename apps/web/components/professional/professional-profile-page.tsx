@@ -176,6 +176,12 @@ export function ProfessionalProfilePage() {
   }, [accessToken, isAuthenticated, isProfessional, loadProfile]);
 
   useEffect(() => {
+    if (loadState === "ready" && window.location.hash === "#verification-status-title") {
+      document.getElementById("verification-status-title")?.scrollIntoView();
+    }
+  }, [loadState]);
+
+  useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;

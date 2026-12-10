@@ -8,6 +8,7 @@ import {
   trackGoogleAnalyticsSignUp,
   trackGoogleAnalyticsProposalSubmitted,
   trackGoogleAnalyticsServiceRequestPublished,
+  trackProfessionalRegistrationStepCompleted,
 } from "./google-analytics-events";
 import { extractPublishedServiceRequestId } from "../service-requests/new-service-request-page";
 
@@ -15,13 +16,14 @@ const measurementId = "G-TEST123";
 
 interface RecordedEvent {
   command: "event";
-  eventName: "sign_up" | "service_request_published" | "proposal_submitted";
+  eventName: "sign_up" | "service_request_published" | "proposal_submitted" | "professional_registration_step_completed";
   parameters:
     | {
         account_type: "customer" | "professional";
         send_to: string;
       }
-    | { send_to: string };
+    | { send_to: string }
+    | { step: "personal" | "professional"; send_to: string };
 }
 
 function withAnalyticsEnvironment(
@@ -67,6 +69,19 @@ function withAnalyticsEnvironment(
     }
   }
 }
+
+test("mede etapas do cadastro somente com consentimento e sem dados pessoais", () => {
+  withAnalyticsEnvironment((events) => {
+    trackProfessionalRegistrationStepCompleted("personal", false);
+    assert.deepEqual(events, []);
+    trackProfessionalRegistrationStepCompleted("professional", true);
+    assert.deepEqual(events, [{ command: "event", eventName: "professional_registration_step_completed", parameters: { step: "professional", send_to: measurementId } }]);
+  });
+  withAnalyticsEnvironment((events) => {
+    trackProfessionalRegistrationStepCompleted("personal", true);
+    assert.deepEqual(events, []);
+  }, { disabled: true });
+});
 
 test("envia sign_up de cliente apenas com consentimento aceito", () => {
   withAnalyticsEnvironment((events) => {
