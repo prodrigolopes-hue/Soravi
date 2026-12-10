@@ -14,6 +14,7 @@ interface GoogleAnalyticsProposalSubmittedParameters {
 }
 
 interface GoogleAnalyticsEventFunction {
+  (command: "event", eventName: "professional_registration_step_completed", parameters: { step: "personal" | "professional"; send_to: string }): void;
   (
     command: "event",
     eventName: "sign_up",
@@ -29,6 +30,16 @@ interface GoogleAnalyticsEventFunction {
     eventName: "proposal_submitted",
     parameters: GoogleAnalyticsProposalSubmittedParameters,
   ): void;
+}
+
+export function trackProfessionalRegistrationStepCompleted(step: "personal" | "professional", hasAnalyticsConsent: boolean): void {
+  if (!hasAnalyticsConsent || typeof window === "undefined") return;
+  const measurementId = getGoogleAnalyticsMeasurementId();
+  if (!measurementId) return;
+  const analyticsWindow = window as GoogleAnalyticsEventWindow;
+  if (Reflect.get(analyticsWindow, `ga-disable-${measurementId}`) === true || typeof analyticsWindow.gtag !== "function") return;
+  try { analyticsWindow.gtag("event", "professional_registration_step_completed", { step, send_to: measurementId }); }
+  catch { /* A falha de medição não pode interromper o cadastro. */ }
 }
 
 interface GoogleAnalyticsEventWindow extends Window {

@@ -40,6 +40,7 @@ import {
   professionalCategorySelectionError,
   type ProfessionalCategoryRequestInput,
 } from "./professional-registration-categories";
+import { trackProfessionalRegistrationStepCompleted } from "../analytics/google-analytics-events";
 
 interface ServiceCategory {
   id: string;
@@ -192,6 +193,7 @@ export function ProfessionalRegistrationForm() {
   signUpEventTrackerRef.current = signUpEventTracker;
 
   const [showPassword, setShowPassword] = useState(false);
+  const [step, setStep] = useState(0);
   const [showPasswordConfirmation, setShowPasswordConfirmation] =
     useState(false);
   const [formMessage, setFormMessage] = useState<string | null>(null);
@@ -208,6 +210,7 @@ export function ProfessionalRegistrationForm() {
   const {
     register,
     handleSubmit,
+    trigger,
     setError,
     clearErrors,
     watch,
@@ -306,6 +309,7 @@ export function ProfessionalRegistrationForm() {
     const requiresCategoryCatalog = data.categories.length > 0;
 
     if (selectionError || (requiresCategoryCatalog && !canSubmitWithCategories)) {
+      setStep(1);
       setError("categories", {
         type: "manual",
         message: selectionError ?? "Não foi possível validar as categorias agora. Tente novamente em instantes.",
@@ -320,6 +324,7 @@ export function ProfessionalRegistrationForm() {
     );
 
     if (hasInvalidCategory) {
+      setStep(1);
       setError("categories", {
         type: "manual",
         message: "Selecione apenas categorias disponíveis.",
@@ -388,10 +393,12 @@ export function ProfessionalRegistrationForm() {
         }
 
         if (code === "PERSONAL_IDENTITY_CPF_UNAVAILABLE") {
+          setStep(0);
           setError("cpf", { type: "manual", message: "Não foi possível usar o CPF informado." });
           return;
         }
 
+        if (isRegistrationContactConflict(response.status, code)) setStep(0);
         setFormMessage(null);
         setFormError(
           isRegistrationContactConflict(response.status, code)
@@ -443,17 +450,45 @@ export function ProfessionalRegistrationForm() {
     setSuggestedCategoryDescription("");
   }
 
-  function handleInvalidSubmit(): void {
+  function handleInvalidSubmit(invalid: typeof errors): void {
     setFormMessage(null);
     setFormError(null);
+    setStep(invalid.name || invalid.cpf || invalid.email || invalid.phone ? 0 : invalid.professionalTitle || invalid.serviceArea || invalid.description || invalid.categories ? 1 : 2);
+  }
+
+  async function advance(): Promise<void> {
+    const fields: Array<keyof ProfessionalRegistrationFormData> = step === 0
+      ? ["name", "cpf", "email", "phone"]
+      : ["professionalTitle", "serviceArea", "description", "categories"];
+    const valid = await trigger(fields);
+    if (!valid) return;
+    if (step === 1) {
+      const selectionError = professionalCategorySelectionError(selectedCategories, requestedCategories);
+      if (selectionError || (selectedCategories.length > 0 && !canSubmitWithCategories)) {
+        setError("categories", { type: "manual", message: selectionError ?? "Não foi possível validar as categorias agora. Tente novamente em instantes." });
+        return;
+      }
+      clearErrors("categories");
+    }
+    trackProfessionalRegistrationStepCompleted(step === 0 ? "personal" : "professional", preference?.analytics === "accepted");
+    setStep((current) => Math.min(current + 1, 2));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
     <form
       className="mt-8 space-y-5"
-      onSubmit={handleSubmit(handleValidSubmit, handleInvalidSubmit)}
+      onSubmit={(event) => {
+        if (step < 2) { event.preventDefault(); void advance(); return; }
+        void handleSubmit(handleValidSubmit, handleInvalidSubmit)(event);
+      }}
       noValidate
     >
+      <div aria-live="polite" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+        <p className="font-semibold">Etapa {step + 1} de 3: {step === 0 ? "Seus dados" : step === 1 ? "Seu trabalho" : "Acesso e preferências"}</p>
+        <p className="mt-1">Depois de criar a conta, você poderá confirmar seus contatos e enviar seus documentos.</p>
+      </div>
+      <div hidden={step !== 0} className="space-y-5">
       <div>
         <label
           htmlFor="name"
@@ -580,6 +615,8 @@ export function ProfessionalRegistrationForm() {
         ) : null}
       </div>
 
+      </div>
+      <div hidden={step !== 1} className="space-y-5">
       <div>
         <label
           htmlFor="professionalTitle"
@@ -854,6 +891,8 @@ export function ProfessionalRegistrationForm() {
         </div>
       </fieldset>
 
+      </div>
+      <div hidden={step !== 2} className="space-y-5">
       <div>
         <label
           htmlFor="password"
@@ -1076,6 +1115,7 @@ export function ProfessionalRegistrationForm() {
         ) : null}
       </div>
 
+      </div>
       {formError ? (
         <div
           role="alert"
@@ -1097,13 +1137,16 @@ export function ProfessionalRegistrationForm() {
       ) : null}
 
 
-      <button
+      <div className="flex flex-col gap-3 sm:flex-row">
+      {step > 0 ? <button type="button" onClick={() => { setStep((current) => current - 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="min-h-12 rounded-xl border border-slate-300 px-5 font-semibold text-slate-800">Voltar</button> : null}
+      {step < 2 ? <button type="button" onClick={() => void advance()} className="min-h-12 w-full rounded-xl bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700">Avançar</button> : <button
         type="submit"
         disabled={!canSubmitWithCategories}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:hover:bg-slate-400"
       >
         Criar conta profissional
-      </button>
+      </button>}
+      </div>
 
       <p className="text-center text-sm text-slate-600">
         Já possui uma conta?{" "}

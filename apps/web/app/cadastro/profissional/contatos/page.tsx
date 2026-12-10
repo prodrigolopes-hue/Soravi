@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { useAuth } from "../../../../components/auth/auth-provider";
 import { canContinueProfessionalRegistrationContacts } from "../../../../components/auth/professional-registration-steps";
 import { ProfessionalContactVerification } from "../../../../components/professional/professional-contact-verification";
-import { ProfessionalCompletionProgress } from "../../../../components/professional/professional-completion-progress";
 import { ProfessionalReminderPreferences } from "../../../../components/professional/professional-reminder-preferences";
 
 export default function ProfessionalRegistrationContactsPage() {
@@ -25,9 +24,9 @@ export default function ProfessionalRegistrationContactsPage() {
     <p className="font-semibold text-blue-700">Cadastro profissional</p>
     <h1 className="mt-2 text-3xl font-bold text-slate-950">Confirme seus contatos</h1>
     <p className="mt-3 leading-7 text-slate-600">Confirme o e-mail pelo link enviado e o telefone pelo código. Os dois são necessários para enviar seu perfil profissional para análise.</p>
-    <ProfessionalCompletionProgress user={user} showAction={false} />
+    <p className="mt-6 rounded-xl bg-blue-50 p-4 text-sm font-semibold text-blue-900">2 de 3: contatos · Próximo passo: envio do perfil</p>
     <ProfessionalContactVerification accessToken={accessToken} email={user.email} phone={user.phone} emailVerified={user.emailVerified} phoneVerified={user.phoneVerified} onPhoneVerified={refreshUser} emailVerificationFrom="professional-onboarding" />
-    {contactsConfirmed ? <Link href="/profissional/perfil" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 font-semibold text-white">Continuar para meu perfil</Link> : <p role="status" className="mt-6 text-sm text-slate-600">Confirme os dois contatos para continuar para o perfil.</p>}
+    {contactsConfirmed ? <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5"><p role="status" className="font-semibold text-emerald-900">Contatos confirmados.</p><p className="mt-2 text-sm leading-6 text-emerald-900">Falta enviar seu perfil para análise. Na próxima tela, revise as informações e toque em “Enviar perfil para análise”.</p><Link href="/profissional/perfil#verification-status-title" className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white sm:w-auto">Avançar para envio do perfil</Link></div> : <p role="status" className="mt-6 text-sm text-slate-600">Confirme os dois contatos para continuar para o perfil.</p>}
     <ProfessionalReminderPreferences accessToken={accessToken} />
   </div></main>;
 }
