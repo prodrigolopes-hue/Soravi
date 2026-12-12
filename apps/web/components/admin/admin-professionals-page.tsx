@@ -10,6 +10,7 @@ import { useAuth } from "../auth/auth-provider";
 import { AdminBackLink } from "./admin-back-link";
 import { AdminUserStatusAction } from "./admin-user-status-action";
 import { AdminProfessionalVerificationAction } from "./admin-professional-verification-action";
+import { professionalPendingActions } from "./professional-pending-actions";
 
 const PAGE_SIZE = 20;
 
@@ -119,6 +120,15 @@ function parseAdminProfessionalProfile(value: unknown): AdminProfessionalProfile
     identityVerification: candidate.identityVerification as AdminProfessionalProfile["identityVerification"],
     categories: Array.isArray(candidate.categories) && candidate.categories.every((category) => isRecord(category) && typeof category.id === "string" && typeof category.name === "string" && typeof category.isActive === "boolean") ? candidate.categories : null,
   };
+}
+
+function PendingActions({ item }: { item: AdminProfessional }) {
+  const { visibility, actions } = professionalPendingActions(item);
+  return <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-slate-800">
+    <p className="font-semibold">Situação para aparecer nas categorias</p>
+    <p className="mt-1">{visibility}</p>
+    {actions.length > 0 ? <><p className="mt-2 font-semibold">Próximas ações</p><ul className="mt-1 list-disc space-y-1 pl-5">{actions.map((action) => <li key={action}>{action}</li>)}</ul></> : null}
+  </div>;
 }
 
 function ProfessionalReview({ item, accessToken, onReviewed }: { item: AdminProfessional; accessToken: string; onReviewed: (status: "APPROVED" | "REJECTED", reviewedAt: string, reviewNotes: string | null) => void }) {
@@ -593,6 +603,7 @@ export function AdminProfessionalsPage() {
                       </p>
                     </div>
                     <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+                      <PendingActions item={item} />
                       <ProfessionalReview item={item} accessToken={accessToken ?? ""} onReviewed={(status, reviewedAt, reviewNotes) => handleVerificationReviewed(item.id, status, reviewedAt, reviewNotes)} />
                       {item.professionalProfile.identityVerification ? <Link href={`/admin/verificacoes-identidade?attemptId=${encodeURIComponent(item.professionalProfile.identityVerification.id)}`} className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-800">{item.professionalProfile.identityVerification.status === "UNDER_REVIEW" ? "Analisar documentos" : "Ver análise de identidade"}</Link> : null}
                       <AdminUserStatusAction
@@ -674,6 +685,7 @@ export function AdminProfessionalsPage() {
                           {formatRegistrationDate(item.createdAt)}
                         </td>
                         <td className="space-y-3 border-b border-slate-100 px-3 py-4 text-sm text-slate-700">
+                          <PendingActions item={item} />
                           <ProfessionalReview item={item} accessToken={accessToken ?? ""} onReviewed={(status, reviewedAt, reviewNotes) => handleVerificationReviewed(item.id, status, reviewedAt, reviewNotes)} />
                           {item.professionalProfile.identityVerification ? <Link href={`/admin/verificacoes-identidade?attemptId=${encodeURIComponent(item.professionalProfile.identityVerification.id)}`} className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-800">{item.professionalProfile.identityVerification.status === "UNDER_REVIEW" ? "Analisar documentos" : "Ver análise de identidade"}</Link> : null}
                           <AdminUserStatusAction
